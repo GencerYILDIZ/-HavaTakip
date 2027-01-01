@@ -1,0 +1,3 @@
+# veri/ klasörü: önbellek (ilçe koordinatları) ve ayar (site teması) dosyaları.
+# Tarayıcıdan doğrudan açılmasını engeller; dosyaları yalnızca PHP okuyabilir.
+Require all denied
