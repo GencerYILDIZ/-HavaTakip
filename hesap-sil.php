@@ -30,7 +30,7 @@ if (!csrfGecerliMi()) {
 } elseif (hesapSil($kullanicilar, $hedef)) {
     mesajEkle('basari', '"' . $hedef . '" hesabı ve takip listesi silindi.');
 } else {
-    mesajEkle('hata', 'Hesap silinemedi. veri klasörüne yazma izni olduğundan emin olun.');
+    mesajEkle('hata', 'Hesap silinemedi. Veritabanı bağlantısını kontrol edin.');
 }
 
 header('Location: yonetim.php#hesaplar');

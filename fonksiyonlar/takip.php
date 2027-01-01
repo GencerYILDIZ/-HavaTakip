@@ -1,42 +1,75 @@
 <?php
 /*
  * fonksiyonlar/takip.php
- * Takip listesi: kullanıcıya özel kayıtları ekleme, silme, doğrulama,
- * filtreleme ve sayma fonksiyonları.
+ * Takip listesi: kullanıcıya özel kayıtları okuma, ekleme, güncelleme, silme,
+ * doğrulama, filtreleme ve sayma fonksiyonları.
  *
- * Kayıtlar oturumda, kullanıcı adına göre ayrı ayrı tutulur:
- *   $_SESSION['listeler']['kullanici'][3] = ['id' => 3, 'il' => 'trabzon', 'ilce' => 'akcaabat', ...]
- *   ('ilce' boşsa ya da hiç yoksa il merkezi takip edilir.)
- *   $_SESSION['sonIdler']['kullanici']    = 5   (son verilen kayıt numarası)
- * Böylece aynı tarayıcıda farklı hesaplarla giriş yapılsa da listeler karışmaz.
+ * Kayıtlar MySQL'de iki tabloda tutulur:
+ *   takipler        : kaydın kendisi (sahibi, il, ilçe, ad, kategori, durum, eşik, açıklama, tarihler)
+ *   takip_uyarilari : kayıtta seçili uyarılar (bir kayıtta birden çok uyarı → ayrı tablo)
+ * Tablolar il, ilçe, kategori ve kullanıcıyı id ile tutar; sayfalar ise 2. haftadan beri
+ * kodlarla çalışır. Bu dosya ikisi arasında çeviri yapar. Sayfalara giden kayıt biçimi:
+ *   [3 => ['id' => 3, 'il' => 'trabzon', 'ilce' => 'akcaabat', 'baslik' => 'Annemler',
+ *          'kategori' => 'aile', 'durum' => 'aktif', 'uyarilar' => ['yagis', 'ruzgar'],
+ *          'yagisEsigi' => 70, 'aciklama' => '', 'eklenme' => '2026-10-22 12:05', 'guncelleme' => null]]
+ *   ('ilce' boşsa il merkezi takip edilir; tabloda ilce_id NULL'dır.)
  */
 
 /**
- * Kullanıcının oturumda bir listesi yoksa örnek kayıtları yükler.
- * Girişte ve "örnek kayıtlara dön" denildiğinde çağrılır.
+ * READ — Bir kullanıcının tüm takip kayıtları (id'ye göre dizi; kaydı yoksa boş dizi).
+ *
+ * Aynı sayfada liste birkaç kez gerekir (navbar sayacı, bildirimler, sayfanın kendisi);
+ * veritabanına her seferinde sorulmasın diye sonuç sayfa boyunca saklanır (static).
+ * Kayıt eklenince / değişince / silinince $yenile = true ile yeniden okunur.
  */
-function ornekKayitlariYukle($kullaniciAdi, $ornekTakipler, $zorla = false)
+function kullaniciListesi($kullaniciAdi, $yenile = false)
 {
-    if (isset($_SESSION['listeler'][$kullaniciAdi]) && !$zorla) {
-        return;   // liste zaten var, dokunma
+    static $onbellek = [];
+    if (!$yenile && isset($onbellek[$kullaniciAdi])) {
+        return $onbellek[$kullaniciAdi];
     }
 
-    $ornekler = $ornekTakipler[$kullaniciAdi] ?? [];
-
-    $_SESSION['listeler'][$kullaniciAdi] = [];
-    foreach ($ornekler as $kayit) {
-        $_SESSION['listeler'][$kullaniciAdi][$kayit['id']] = $kayit;
+    // 1) Kayıtlar: id'ler JOIN ile kodlara çevrilir (ilçe seçilmemişse LEFT JOIN boş döner)
+    $sql = 'SELECT t.id, i.kod AS il, c.kod AS ilce, t.baslik, kt.kod AS kategori, t.durum,
+                   t.yagis_esigi, t.aciklama, t.eklenme, t.guncelleme
+              FROM takipler t
+              JOIN kullanicilar k  ON k.id  = t.kullanici_id
+              JOIN iller i         ON i.id  = t.il_id
+              LEFT JOIN ilceler c  ON c.id  = t.ilce_id
+              JOIN kategoriler kt  ON kt.id = t.kategori_id
+             WHERE k.kullanici_adi = ?
+             ORDER BY t.id';
+    $liste = [];
+    foreach (vtSorgu($sql, [$kullaniciAdi]) as $satir) {
+        $liste[(int)$satir['id']] = [
+            'id'         => (int)$satir['id'],
+            'il'         => $satir['il'],
+            'ilce'       => $satir['ilce'] ?? '',
+            'baslik'     => $satir['baslik'],
+            'kategori'   => $satir['kategori'],
+            'durum'      => $satir['durum'],
+            'uyarilar'   => [],
+            'yagisEsigi' => (int)$satir['yagis_esigi'],
+            'aciklama'   => $satir['aciklama'],
+            'eklenme'    => substr($satir['eklenme'], 0, 16),   // "2026-10-22 12:05"
+            'guncelleme' => $satir['guncelleme'] === null ? null : substr($satir['guncelleme'], 0, 16),
+        ];
     }
-    // Yeni eklenecek kaydın numarası en büyük id'den devam eder
-    $_SESSION['sonIdler'][$kullaniciAdi] = count($ornekler) > 0 ? max(array_column($ornekler, 'id')) : 0;
-}
 
-/**
- * Bir kullanıcının tüm takip kayıtlarını döndürür (yoksa boş dizi).
- */
-function kullaniciListesi($kullaniciAdi)
-{
-    return $_SESSION['listeler'][$kullaniciAdi] ?? [];
+    // 2) Uyarılar: kullanıcının tüm kayıtlarınınki tek sorguyla alınıp kayıtlara dağıtılır
+    $sql = 'SELECT tu.takip_id, u.kod
+              FROM takip_uyarilari tu
+              JOIN uyari_turleri u ON u.id = tu.uyari_turu_id
+              JOIN takipler t      ON t.id = tu.takip_id
+              JOIN kullanicilar k  ON k.id = t.kullanici_id
+             WHERE k.kullanici_adi = ?
+             ORDER BY tu.takip_id, u.id';
+    foreach (vtSorgu($sql, [$kullaniciAdi]) as $satir) {
+        $liste[(int)$satir['takip_id']]['uyarilar'][] = $satir['kod'];
+    }
+
+    $onbellek[$kullaniciAdi] = $liste;
+    return $liste;
 }
 
 /**
@@ -159,85 +192,217 @@ function takipDogrula($girdi, $bolgeler, $kategoriler, $durumlar, $uyariTurleri,
 }
 
 /**
- * Doğrulanmış kaydı kullanıcının listesine ekler ve yeni kaydın id'sini döndürür.
+ * Kaydın sahibi olacak kullanıcının numarası (takipler.kullanici_id).
+ * Kullanıcı kendi kaydında işlem yapıyorsa numara OTURUMDAN alınır (formdan gelmez,
+ * değiştirilemez). Yalnızca yönetici başka bir kullanıcının kaydını sildiğinde
+ * (yönetim paneli) o kullanıcının numarası veritabanından bulunur.
+ */
+function takipSahibiId($kullaniciAdi)
+{
+    global $kullanicilar;
+    $oturum = aktifKullanici();
+    if ($oturum !== null && $oturum['kullaniciAdi'] === $kullaniciAdi && aktifKullaniciId() > 0) {
+        return aktifKullaniciId();
+    }
+    return (int)($kullanicilar[$kullaniciAdi]['id'] ?? 0);
+}
+
+/**
+ * Kaydın sütun değerleri: formdaki kodlar (il, ilçe, kategori) tablo id'lerine çevrilir.
+ * Dönüş: ['il_id' => 57, 'ilce_id' => 740 veya null, 'kategori_id' => 3]
+ */
+function takipKimlikleri($veri)
+{
+    $ilId    = kodaGoreId('iller', $veri['il']);
+    $ilceId  = null;
+    if ($veri['ilce'] !== '') {
+        $bulunan = vtSorgu('SELECT id FROM ilceler WHERE il_id = ? AND kod = ?', [$ilId, $veri['ilce']])->fetchColumn();
+        $ilceId  = $bulunan === false ? null : (int)$bulunan;
+    }
+    return ['il_id' => $ilId, 'ilce_id' => $ilceId, 'kategori_id' => kodaGoreId('kategoriler', $veri['kategori'])];
+}
+
+/**
+ * Kaydın uyarılarını takip_uyarilari tablosuna yazar (önce eskiler silinir).
+ */
+function takipUyarilariniYaz($takipId, $uyarilar)
+{
+    vtSorgu('DELETE FROM takip_uyarilari WHERE takip_id = ?', [$takipId]);
+    foreach ($uyarilar as $kod) {
+        vtSorgu('INSERT INTO takip_uyarilari (takip_id, uyari_turu_id) VALUES (?, ?)',
+                [$takipId, kodaGoreId('uyari_turleri', $kod)]);
+    }
+}
+
+/**
+ * CREATE — Doğrulanmış kaydı takipler tablosuna ekler ve yeni kaydın id'sini döndürür.
+ * Kayıt ve uyarıları tek işlem (transaction) olarak yazılır: biri başarısız olursa hiçbiri kalmaz.
  */
 function takipEkle($kullaniciAdi, $veri)
 {
-    $id = ($_SESSION['sonIdler'][$kullaniciAdi] ?? 0) + 1;
-    $_SESSION['sonIdler'][$kullaniciAdi] = $id;
+    $k = takipKimlikleri($veri);
 
-    $veri['id']      = $id;
-    $veri['eklenme'] = date('Y-m-d H:i');
+    $sql = 'INSERT INTO takipler
+                (kullanici_id, il_id, ilce_id, baslik, kategori_id, durum, yagis_esigi, aciklama, eklenme)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
 
-    $_SESSION['listeler'][$kullaniciAdi][$id] = $veri;
+    vt()->beginTransaction();
+    try {
+        vtSorgu($sql, [
+            takipSahibiId($kullaniciAdi), $k['il_id'], $k['ilce_id'], $veri['baslik'],
+            $k['kategori_id'], $veri['durum'], $veri['yagisEsigi'], $veri['aciklama'], date('Y-m-d H:i:s'),
+        ]);
+        $id = (int)vt()->lastInsertId();
+        takipUyarilariniYaz($id, $veri['uyarilar']);
+        vt()->commit();
+    } catch (PDOException $hata) {
+        vt()->rollBack();
+        throw $hata;
+    }
+
+    kullaniciListesi($kullaniciAdi, true);
     return $id;
 }
 
 /**
  * UPDATE — Doğrulanmış yeni değerleri mevcut kaydın üzerine yazar (ekle.php?id=… düzenleme formu).
- * Kaydın numarası ve eklenme tarihi değişmez; düzenlenme zamanı 'guncelleme' alanına yazılır.
- * Kayıt yoksa false döner.
+ * Kaydın numarası ve eklenme tarihi değişmez; düzenlenme zamanı 'guncelleme' sütununa yazılır.
+ * Kayıt yoksa ya da başka bir kullanıcınınsa false döner.
  */
 function takipGuncelle($kullaniciAdi, $id, $veri)
 {
-    if (!isset($_SESSION['listeler'][$kullaniciAdi][$id])) {
+    if (!isset(kullaniciListesi($kullaniciAdi)[$id])) {
         return false;
     }
-    $eski = $_SESSION['listeler'][$kullaniciAdi][$id];
-    $veri['id']         = $eski['id'] ?? $id;
-    $veri['eklenme']    = $eski['eklenme'];
-    $veri['guncelleme'] = date('Y-m-d H:i');
-    $_SESSION['listeler'][$kullaniciAdi][$id] = $veri;
+    $k = takipKimlikleri($veri);
+
+    $sql = 'UPDATE takipler
+               SET il_id = ?, ilce_id = ?, baslik = ?, kategori_id = ?, durum = ?,
+                   yagis_esigi = ?, aciklama = ?, guncelleme = ?
+             WHERE id = ? AND kullanici_id = ?';
+
+    vt()->beginTransaction();
+    try {
+        vtSorgu($sql, [
+            $k['il_id'], $k['ilce_id'], $veri['baslik'], $k['kategori_id'], $veri['durum'],
+            $veri['yagisEsigi'], $veri['aciklama'], date('Y-m-d H:i:s'),
+            $id, takipSahibiId($kullaniciAdi),
+        ]);
+        takipUyarilariniYaz($id, $veri['uyarilar']);
+        vt()->commit();
+    } catch (PDOException $hata) {
+        vt()->rollBack();
+        throw $hata;
+    }
+
+    kullaniciListesi($kullaniciAdi, true);
     return true;
 }
 
 /**
- * Kullanıcının listesinden bir kaydı siler.
- * Silinen kaydı döndürür; kayıt yoksa null döner.
+ * DELETE — Kullanıcının bir kaydını siler. Kaydın uyarıları da silinir
+ * (takip_uyarilari tablosundaki yabancı anahtar ON DELETE CASCADE).
+ * Silinen kaydı döndürür; kayıt yoksa ya da başka bir kullanıcınınsa null döner.
  */
 function takipSil($kullaniciAdi, $id)
 {
-    if (!isset($_SESSION['listeler'][$kullaniciAdi][$id])) {
+    $liste = kullaniciListesi($kullaniciAdi);
+    if (!isset($liste[$id])) {
         return null;
     }
-    $silinen = $_SESSION['listeler'][$kullaniciAdi][$id];
-    unset($_SESSION['listeler'][$kullaniciAdi][$id]);
-    return $silinen;
+    vtSorgu('DELETE FROM takipler WHERE id = ? AND kullanici_id = ?', [$id, takipSahibiId($kullaniciAdi)]);
+    kullaniciListesi($kullaniciAdi, true);
+    return $liste[$id];
 }
 
 /**
- * Bir kaydın durumunu değiştirir (Aktif ⇄ Duraklatıldı).
+ * UPDATE — Bir kaydın durumunu değiştirir (Aktif ⇄ Duraklatıldı).
  * Dönüş: true (değişti) · null (kayıt yok) · 'uyari-yok' (aktif kayıtta en az bir uyarı olmalı)
  */
 function takipDurumDegistir($kullaniciAdi, $id, $durum)
 {
-    if (!isset($_SESSION['listeler'][$kullaniciAdi][$id])) {
+    $liste = kullaniciListesi($kullaniciAdi);
+    if (!isset($liste[$id])) {
         return null;
     }
-    $kayit = $_SESSION['listeler'][$kullaniciAdi][$id];
     // Ekleme formundaki kural burada da geçerli: aktif bir takipte en az bir uyarı seçili olmalı
-    if ($durum == 'aktif' && count($kayit['uyarilar']) == 0) {
+    if ($durum == 'aktif' && count($liste[$id]['uyarilar']) == 0) {
         return 'uyari-yok';
     }
-    $_SESSION['listeler'][$kullaniciAdi][$id]['durum'] = $durum;
+    vtSorgu('UPDATE takipler SET durum = ?, guncelleme = ? WHERE id = ? AND kullanici_id = ?',
+            [$durum, date('Y-m-d H:i:s'), $id, takipSahibiId($kullaniciAdi)]);
+    kullaniciListesi($kullaniciAdi, true);
     return true;
 }
 
+/* ----------------------------------------------------------------------
+ * ARAMA, FİLTRE VE SIRALAMA (4. hafta) — MySQL'de yapılır
+ * -------------------------------------------------------------------- */
+
 /**
- * Kayıtları kategori ve/veya duruma göre süzer.
- * Boş metin verilen ölçüt uygulanmaz ("tümü" anlamına gelir).
+ * Sıralama seçenekleri kodda önceden belirlenir (beyaz liste).
+ * Adres çubuğundan yalnızca anahtar gelir (?sirala=eski); ORDER BY'a yazılan SQL parçası
+ * kullanıcıdan değil bu diziden alınır. Listede olmayan bir değer gelirse varsayılan kullanılır.
  */
-function takipFiltrele($kayitlar, $kategori, $durum)
+const TAKIP_SIRALAMALARI = [
+    'yeni'      => ['ad' => 'Eklenme tarihi: yeniden eskiye', 'sql' => 't.eklenme DESC, t.id DESC'],
+    'eski'      => ['ad' => 'Eklenme tarihi: eskiden yeniye', 'sql' => 't.eklenme ASC, t.id ASC'],
+    'id_azalan' => ['ad' => 'Kayıt no: büyükten küçüğe',      'sql' => 't.id DESC'],
+    'id_artan'  => ['ad' => 'Kayıt no: küçükten büyüğe',      'sql' => 't.id ASC'],
+];
+const TAKIP_VARSAYILAN_SIRALAMA = 'yeni';
+
+/**
+ * Kullanıcının kayıtlarında kelimeyle arar, kategori / duruma göre süzer ve sıralar.
+ * Hepsi tek bir SELECT sorgusunda yapılır; boş bırakılan ölçüt uygulanmaz.
+ *
+ *   $aranan   : takip adı, açıklama, il veya ilçe adında geçen kelime (ör. "ev", "Trabzon")
+ *   $kategori : kategori kodu ('ev', 'is' …) ya da ''
+ *   $durum    : 'aktif', 'pasif' ya da ''
+ *   $siralama : TAKIP_SIRALAMALARI anahtarı
+ *
+ * Kayıt sahibi sunucuda kontrol edilir: WHERE k.kullanici_adi = ? (oturumdaki kullanıcı).
+ * Dönüş: sıralı kayıt dizisi [id => kayıt] (kullaniciListesi() biçiminde, uyarılarıyla).
+ */
+function takipAra($kullaniciAdi, $aranan, $kategori, $durum, $siralama)
 {
+    $kosullar = ['k.kullanici_adi = ?'];
+    $degerler = [$kullaniciAdi];
+
+    if ($aranan !== '') {
+        // % ve _ LIKE'ta özel karakterdir; kullanıcı yazdıysa düz karakter olarak aransın
+        $kalip = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $aranan) . '%';
+        $kosullar[] = "(t.baslik LIKE ? ESCAPE '!' OR t.aciklama LIKE ? ESCAPE '!'
+                        OR i.ad LIKE ? ESCAPE '!' OR c.ad LIKE ? ESCAPE '!')";
+        array_push($degerler, $kalip, $kalip, $kalip, $kalip);
+    }
+    if ($kategori !== '') {
+        $kosullar[] = 'kt.kod = ?';
+        $degerler[] = $kategori;
+    }
+    if ($durum !== '') {
+        $kosullar[] = 't.durum = ?';
+        $degerler[] = $durum;
+    }
+    $siralamaSql = (TAKIP_SIRALAMALARI[$siralama] ?? TAKIP_SIRALAMALARI[TAKIP_VARSAYILAN_SIRALAMA])['sql'];
+
+    $sql = 'SELECT t.id
+              FROM takipler t
+              JOIN kullanicilar k  ON k.id  = t.kullanici_id
+              JOIN iller i         ON i.id  = t.il_id
+              LEFT JOIN ilceler c  ON c.id  = t.ilce_id
+              JOIN kategoriler kt  ON kt.id = t.kategori_id
+             WHERE ' . implode(' AND ', $kosullar) . '
+             ORDER BY ' . $siralamaSql;
+
+    // Bulunan id'ler, sorgudaki sırayla kaydın tüm bilgileriyle (uyarılar dahil) döndürülür
+    $tumu  = kullaniciListesi($kullaniciAdi);
     $sonuc = [];
-    foreach ($kayitlar as $id => $kayit) {
-        if ($kategori !== '' && $kayit['kategori'] != $kategori) {
-            continue;
+    foreach (vtSorgu($sql, $degerler) as $satir) {
+        $id = (int)$satir['id'];
+        if (isset($tumu[$id])) {
+            $sonuc[$id] = $tumu[$id];
         }
-        if ($durum !== '' && $kayit['durum'] != $durum) {
-            continue;
-        }
-        $sonuc[$id] = $kayit;
     }
     return $sonuc;
 }

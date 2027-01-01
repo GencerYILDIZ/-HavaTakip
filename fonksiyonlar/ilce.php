@@ -10,16 +10,16 @@
  *       https://geocoding-api.open-meteo.com/v1/search?name=Erbaa&countryCode=TR
  *     Gelen sonuçlardan ili (admin1) eşleşen seçilir ve dosyaya kaydedilir.
  *  4. Geocoding ilçeyi bulamazsa (ör. Adana / Çukurova gibi yeni kurulan ilçeler) ya da
- *     bulduğu yer ilçeden çok uzaksa → veri/ilce-merkezleri.json dosyasındaki hazır koordinat.
+ *     bulduğu yer ilçeden çok uzaksa → veritabanındaki hazır koordinat (ilceler tablosu: enlem, boylam).
  *
- * veri/ilce-merkezleri.json: 922 ilçenin (Merkez ilçeler hariç) hazır koordinatı.
+ * Hazır koordinatlar: ilceler tablosunda 973 ilçenin her birinin enlem / boylamı vardır;
+ * "Merkez" dışındaki 922 ilçenin koordinatı bu yedek için kullanılır.
  * Koordinatlar, sitenin zaten kullandığı Open-Meteo Geocoding servisinden (GeoNames verisi,
  * CC BY 4.0) ilçe merkezleri sorgulanarak bir kez toplanmıştır. Servisin bulamadığı birkaç yeni
  * ilçe için ilçe merkezinin bilinen konumu elle girilmiştir. Böylece hiçbir ilçe verisiz kalmaz.
  */
 
 define('ILCE_ONBELLEK', veriYolu('ilce-konumlari.json'));   // bkz. veriYolu() — genel.php
-const ILCE_MERKEZLERI = __DIR__ . '/../veri/ilce-merkezleri.json';
 
 // Geocoding'in bulduğu yer, ilçenin hazır koordinatından bu kadar (km) uzaksa yanlış yer sayılır
 const ILCE_EN_FAZLA_SAPMA = 50;
@@ -38,14 +38,22 @@ function ilceListesi($ilceler, $ilKodu)
 }
 
 /**
- * İlçelerin hazır koordinatları (veri/ilce-merkezleri.json): ['adana/cukurova' => ['lat' => .., 'lon' => ..], ...]
+ * İlçelerin hazır koordinatları (ilceler tablosu, "Merkez" ilçeleri hariç):
+ *   ['adana/cukurova' => ['lat' => 36.9862, 'lon' => 35.3253], ...]
+ * Sayfa başına bir kez okunur (static).
  */
 function ilceMerkezleri()
 {
     static $merkezler = null;
     if ($merkezler === null) {
-        $veri = file_exists(ILCE_MERKEZLERI) ? json_decode(file_get_contents(ILCE_MERKEZLERI), true) : null;
-        $merkezler = is_array($veri) ? $veri : [];
+        $merkezler = [];
+        $sql = "SELECT i.kod AS il, c.kod AS ilce, c.enlem, c.boylam
+                  FROM ilceler c
+                  JOIN iller i ON i.id = c.il_id
+                 WHERE c.kod <> 'merkez'";
+        foreach (vtSorgu($sql) as $satir) {
+            $merkezler[$satir['il'] . '/' . $satir['ilce']] = ['lat' => (float)$satir['enlem'], 'lon' => (float)$satir['boylam']];
+        }
     }
     return $merkezler;
 }

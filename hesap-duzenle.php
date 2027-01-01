@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $kendiRolunuBirakti = (!$yeni && $hedef === aktifKullanici()['kullaniciAdi'] && $veri['rol'] != 'admin');
             header('Location: ' . ($kendiRolunuBirakti ? 'hesabim.php' : 'yonetim.php#hesaplar'));
         } else {
-            mesajEkle('hata', 'Hesap kaydedilemedi. veri klasörüne yazma izni olduğundan emin olun.');
+            mesajEkle('hata', 'Hesap kaydedilemedi. Veritabanı bağlantısını kontrol edin.');
             header('Location: yonetim.php#hesaplar');
         }
         exit;

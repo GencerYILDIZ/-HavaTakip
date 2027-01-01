@@ -8,56 +8,39 @@
  *   Admin     : Yönetim panelinden yeni hesap açabilir (hesap-duzenle.php),
  *               her hesabı düzenleyebilir ve silebilir (hesap-sil.php).
  *
- * Hesaplar veri/kullanicilar.json dosyasında saklanır; böylece değişiklikler
- * tarayıcı kapansa da kaybolmaz. Proje bu dosya, içinde 2 başlangıç hesabıyla gelir.
- * Dosya silinirse data.php'deki başlangıç hesapları kullanılır ve ilk değişiklikte dosya yeniden oluşur.
- * veri/.htaccess dosyası bu klasörün tarayıcıdan açılmasını engeller.
+ * Hesaplar MySQL'deki kullanicilar tablosunda saklanır. Parola açık yazılmaz;
+ * password_hash() ile üretilen özet (bcrypt) saklanır, girişte password_verify() ile kontrol edilir.
  *
- * Dosyadaki biçim:
- * {
- *   "kullanici": {
- *     "adSoyad": "Deneme Kullanıcısı", "eposta": "kullanici@ornek.com", "rol": "kullanici",
- *     "parola": "$2y$10$...",                 ← password_hash() özeti, parolanın kendisi değil
- *     "kayitTarihi": "2026-10-19 09:00"
- *   }
- * }
+ * Sayfalar hesapları kullanıcı adına göre bir dizi olarak kullanır:
+ *   $kullanicilar['ayse_kaya'] = ['id' => 2, 'adSoyad' => 'Ayşe Kaya', 'eposta' => 'ayse.kaya@ornek.com',
+ *                                 'rol' => 'kullanici', 'parola' => '$2y$10$...', 'kayitTarihi' => '2026-10-20 08:12']
+ * Bu dizi her sayfa açılışında tablodan okunur (hesaplariOku); ekleme / güncelleme / silme
+ * fonksiyonları önce tabloyu değiştirir, sonra diziyi de günceller.
  */
-
-// veriYolu(): veri/ klasörüne yazılamayan bilgisayarlarda geçici klasördeki kopyayı kullanır (bkz. genel.php)
-define('HESAP_DOSYASI', veriYolu('kullanicilar.json'));
 
 // Yeni hesap açılırken alınamayacak kullanıcı adları
 const AYRILMIS_ADLAR = ['yonetici', 'root', 'sistem', 'destek'];
 
 /**
- * Hesapları dosyadan okur. Dosya yoksa (ör. silindiyse)
- * data.php'deki başlangıç hesaplarını döndürür.
+ * READ — Tüm hesapları kullanicilar tablosundan okur (kullanıcı adına göre dizi).
  */
-function hesaplariOku($baslangicHesaplari)
+function hesaplariOku()
 {
-    if (!file_exists(HESAP_DOSYASI)) {
-        return $baslangicHesaplari;
+    $sql = 'SELECT id, kullanici_adi, ad_soyad, eposta, parola, rol, kayit_tarihi
+              FROM kullanicilar
+             ORDER BY id';
+    $kullanicilar = [];
+    foreach (vtSorgu($sql) as $satir) {
+        $kullanicilar[$satir['kullanici_adi']] = [
+            'id'          => (int)$satir['id'],
+            'adSoyad'     => $satir['ad_soyad'],
+            'eposta'      => $satir['eposta'],
+            'rol'         => $satir['rol'],
+            'parola'      => $satir['parola'],
+            'kayitTarihi' => substr($satir['kayit_tarihi'], 0, 16),   // "2026-10-20 08:12"
+        ];
     }
-    $veri = json_decode(file_get_contents(HESAP_DOSYASI), true);
-    return is_array($veri) ? $veri : $baslangicHesaplari;
-}
-
-/**
- * Hesapların tamamını dosyaya yazar. Başarılıysa true döner.
- * LOCK_EX: aynı anda iki işlem yazarsa dosyanın bozulmasını önler.
- */
-function hesaplariKaydet($kullanicilar)
-{
-    $klasor = dirname(HESAP_DOSYASI);
-    if (!is_dir($klasor)) {
-        @mkdir($klasor, 0775, true);
-    }
-    $sonuc = @file_put_contents(
-        HESAP_DOSYASI,
-        json_encode($kullanicilar, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT),
-        LOCK_EX
-    );
-    return $sonuc !== false;
+    return $kullanicilar;
 }
 
 /**
@@ -182,46 +165,73 @@ function parolaKontrol($parola, $kullaniciAdi)
 }
 
 /**
- * CREATE — Yeni hesap ekler ve dosyaya kaydeder.
+ * CREATE — Yeni hesabı kullanicilar tablosuna ekler. Başarılıysa true döner.
+ * (Kullanıcı adı ve e-posta tabloda UNIQUE olduğu için aynısı ikinci kez eklenemez.)
  */
 function hesapEkle(&$kullanicilar, $veri)
 {
+    $sql = 'INSERT INTO kullanicilar (kullanici_adi, ad_soyad, eposta, parola, rol, kayit_tarihi)
+            VALUES (?, ?, ?, ?, ?, ?)';
+    $simdi = date('Y-m-d H:i:s');
+    $ozet  = password_hash($veri['parola'], PASSWORD_DEFAULT);
+    try {
+        vtSorgu($sql, [$veri['kullaniciAdi'], $veri['adSoyad'], $veri['eposta'], $ozet, $veri['rol'], $simdi]);
+    } catch (PDOException $hata) {
+        return false;
+    }
     $kullanicilar[$veri['kullaniciAdi']] = [
+        'id'          => (int)vt()->lastInsertId(),
         'adSoyad'     => $veri['adSoyad'],
         'eposta'      => $veri['eposta'],
         'rol'         => $veri['rol'],
-        'parola'      => password_hash($veri['parola'], PASSWORD_DEFAULT),
-        'kayitTarihi' => date('Y-m-d H:i'),
+        'parola'      => $ozet,
+        'kayitTarihi' => substr($simdi, 0, 16),
     ];
-    return hesaplariKaydet($kullanicilar);
+    return true;
 }
 
 /**
  * UPDATE — Hesabın ad soyad, e-posta ve (verildiyse) parola / rol bilgisini günceller.
- * Kullanıcı adı değiştirilmez; takip listesi bu ada bağlıdır.
+ * Kullanıcı adı değiştirilmez; giriş bu ada göre yapılır.
  */
 function hesapGuncelle(&$kullanicilar, $kullaniciAdi, $veri, $rolDegissin = false)
 {
-    $kullanicilar[$kullaniciAdi]['adSoyad'] = $veri['adSoyad'];
-    $kullanicilar[$kullaniciAdi]['eposta']  = $veri['eposta'];
+    $hesap = $kullanicilar[$kullaniciAdi];
+    $hesap['adSoyad'] = $veri['adSoyad'];
+    $hesap['eposta']  = $veri['eposta'];
     if ($veri['parola'] !== '') {
-        $kullanicilar[$kullaniciAdi]['parola'] = password_hash($veri['parola'], PASSWORD_DEFAULT);
+        $hesap['parola'] = password_hash($veri['parola'], PASSWORD_DEFAULT);
     }
     if ($rolDegissin) {
-        $kullanicilar[$kullaniciAdi]['rol'] = $veri['rol'];
+        $hesap['rol'] = $veri['rol'];
     }
-    return hesaplariKaydet($kullanicilar);
+
+    $sql = 'UPDATE kullanicilar
+               SET ad_soyad = ?, eposta = ?, parola = ?, rol = ?
+             WHERE kullanici_adi = ?';
+    try {
+        vtSorgu($sql, [$hesap['adSoyad'], $hesap['eposta'], $hesap['parola'], $hesap['rol'], $kullaniciAdi]);
+    } catch (PDOException $hata) {
+        return false;
+    }
+    $kullanicilar[$kullaniciAdi] = $hesap;
+    return true;
 }
 
 /**
- * DELETE — Hesabı ve bu oturumdaki takip listesini / bildirimlerini siler.
+ * DELETE — Hesabı siler. Takip kayıtları ve kayıtların uyarıları da silinir:
+ * takipler tablosundaki yabancı anahtar ON DELETE CASCADE olarak tanımlıdır.
+ * Oturumdaki bildirimleri de temizlenir.
  */
 function hesapSil(&$kullanicilar, $kullaniciAdi)
 {
-    unset($kullanicilar[$kullaniciAdi]);
-    unset($_SESSION['listeler'][$kullaniciAdi], $_SESSION['sonIdler'][$kullaniciAdi],
-          $_SESSION['bildirimMerkezi'][$kullaniciAdi]);
-    return hesaplariKaydet($kullanicilar);
+    try {
+        vtSorgu('DELETE FROM kullanicilar WHERE kullanici_adi = ?', [$kullaniciAdi]);
+    } catch (PDOException $hata) {
+        return false;
+    }
+    unset($kullanicilar[$kullaniciAdi], $_SESSION['bildirimMerkezi'][$kullaniciAdi]);
+    return true;
 }
 
 /**
@@ -241,6 +251,7 @@ function oturumuTazele($kullanicilar)
         header('Location: giris.php');
         exit;
     }
+    $_SESSION['kullanici']['id']      = (int)$kullanicilar[$k['kullaniciAdi']]['id'];
     $_SESSION['kullanici']['adSoyad'] = $kullanicilar[$k['kullaniciAdi']]['adSoyad'];
     $_SESSION['kullanici']['rol']     = $kullanicilar[$k['kullaniciAdi']]['rol'];
 }

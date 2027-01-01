@@ -10,7 +10,7 @@
  *   id        : silinecek kaydın numarası
  *   kullanici : (yalnızca admin) başka bir kullanıcının kaydını silmek için
  *   donus     : 'takip' veya 'yonetim' — işlemden sonra hangi sayfaya dönülecek
- *   kategori, durum : listedeki filtreler korunsun diye
+ *   filtre_ara, filtre_kategori, filtre_durum, filtre_sirala : listedeki arama, filtre ve sıralama korunsun diye
  */
 
 require_once 'baslat.php';
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') {
 /* ---------- Dönüş adresi (filtreler korunur) ---------- */
 $donus = ($_POST['donus'] ?? '') == 'yonetim' && adminMi() ? 'yonetim.php' : 'takip.php';
 $filtre = [];
-foreach (['kategori', 'durum', 'kullanici'] as $alan) {
+foreach (['ara', 'kategori', 'durum', 'sirala', 'kullanici'] as $alan) {
     if (!empty($_POST['filtre_' . $alan])) {
         $filtre[$alan] = $_POST['filtre_' . $alan];
     }

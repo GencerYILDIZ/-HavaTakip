@@ -9,7 +9,7 @@
  * Gelen alanlar:
  *   id    : kaydın numarası
  *   durum : yeni durum ('aktif' veya 'pasif')
- *   filtre_kategori, filtre_durum : listedeki filtreler korunsun diye
+ *   filtre_ara, filtre_kategori, filtre_durum, filtre_sirala : arama, filtre ve sıralama korunsun diye
  *   csrf  : form güvenlik anahtarı
  * Her kullanıcı yalnızca kendi kaydının durumunu değiştirebilir.
  */
@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST') {
 
 /* ---------- Dönüş adresi: filtreler korunur, sayfa aynı karta kayar ---------- */
 $filtre = [];
-foreach (['kategori', 'durum'] as $alan) {
+foreach (['ara', 'kategori', 'durum', 'sirala'] as $alan) {
     if (!empty($_POST['filtre_' . $alan])) {
         $filtre[$alan] = $_POST['filtre_' . $alan];
     }
@@ -54,7 +54,7 @@ if ($id === false) {
     } elseif ($sonuc === 'uyari-yok') {
         mesajEkle('uyari', 'Bu kaydı aktif etmek için önce en az bir uyarı türü seçili olmalıdır.');
     } else {
-        $baslik = $_SESSION['listeler'][$kullaniciAdi][$id]['baslik'];
+        $baslik = kullaniciListesi($kullaniciAdi)[$id]['baslik'];
         mesajEkle('basari', ($yeniDurum == 'aktif')
             ? '"' . $baslik . '" yeniden aktif edildi.'
             : '"' . $baslik . '" duraklatıldı.');

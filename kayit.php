@@ -9,7 +9,7 @@
  *       - e-posta geçerli ve başka hesapta kullanılmıyor
  *       - parola en az 8 karakter, en az bir harf ve bir rakam; tekrarıyla aynı
  *       Hata varsa form, girilen değerler (parola hariç) ve alan bazında hata mesajlarıyla tekrar gösterilir.
- *       Hata yoksa hesap "kullanıcı" rolüyle veri/kullanicilar.json'a eklenir, kullanıcı otomatik olarak
+ *       Hata yoksa hesap "kullanıcı" rolüyle kullanicilar tablosuna eklenir, kullanıcı otomatik olarak
  *       giriş yapar ve Takip Listem sayfasına yönlendirilir.
  *
  * Kayıt formundan yönetici hesabı açılamaz; rol her zaman "kullanici"dır.
@@ -43,14 +43,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $veri        = $sonuc['veri'];
         $veri['rol'] = 'kullanici';
         if (hesapEkle($kullanicilar, $veri)) {
-            // BAŞARILI: otomatik giriş, boş takip listesi, Takip Listem'e yönlendirme
+            // BAŞARILI: otomatik giriş, Takip Listem'e yönlendirme (yeni hesabın listesi boştur)
             girisYap($veri['kullaniciAdi'], $veri['parola'], $kullanicilar);
-            ornekKayitlariYukle($veri['kullaniciAdi'], $ornekTakipler);
             mesajEkle('basari', 'Hesabınız oluşturuldu. Hoş geldiniz, ' . $veri['adSoyad'] . '.');
             header('Location: takip.php');
             exit;
         }
-        $hatalar['genel'] = 'Hesap kaydedilemedi. veri klasörüne yazma izni olduğundan emin olun.';
+        $hatalar['genel'] = 'Hesap kaydedilemedi. Veritabanı bağlantısını kontrol edin.';
     }
 
     // BAŞARISIZ: girilen değerler formda kalır (parolalar hariç)

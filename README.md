@@ -1,28 +1,246 @@
 # 🌤️ HavaTakip
 
-> **İnternet Programcılığı I** — 3 Haftalık Bireysel PHP Proje Ödevi (3. hafta: teslim sürümü)\
-> **Öğrenci:** Gencer Yıldız · **Öğrenci No:** 254309026 · **Son teslim tarihi:** 15 Kasım 2026\
-> **Geliştirme ortamı:** XAMPP (Apache + PHP 8), saf PHP (framework kullanılmamıştır), HTML5, CSS3\
+> **İnternet Programcılığı I** — Dönem Sonu Projesi: PHP ile Kayıt ve Takip Sistemi (MySQL sürümü)\
+> **Öğrenci bilgileri:** teslim edilen PDF raporundadır · **Son teslim:** 5 Ocak 2027\
+> **Geliştirme ortamı:** XAMPP (Apache + PHP 8 + MySQL/MariaDB), saf PHP ve PDO (framework kullanılmamıştır), HTML5, CSS3\
 > *(Tüm işlevler PHP ile çalışır; birkaç küçük JavaScript yalnızca kullanım kolaylığı sağlar; JavaScript kapalı olsa da site çalışır.)*
 
 | 🧾 Bilgi | |
 |---|---|
-| 👤 Öğrenci | Ad Soyad: Gencer Yıldız / Öğrenci No: 254309026 |
 | 🎯 Proje konusu | Kişisel hava durumu takip sistemi |
-| 🛠️ Teknolojiler | PHP 8, HTML5, CSS3; isteğe bağlı küçük JavaScript eklentileri (bkz. Ek C, teknik kurallar). Veritabanı yok: takip kayıtları `$_SESSION`'da, hesaplar ve ayarlar `veri/` klasöründeki JSON dosyalarında |
+| 🛠️ Teknolojiler | PHP 8, MySQL (MariaDB) + PDO, HTML5, CSS3; isteğe bağlı küçük JavaScript eklentileri (bkz. Ek C, teknik kurallar). Hesaplar, takip kayıtları ve bölge / il / ilçe listeleri `hava_takip` veritabanında (bkz. 2.5) |
 | 🌐 Veri kaynağı | [Open-Meteo](https://open-meteo.com/) Forecast, Air Quality ve Geocoding API'leri (ücretsiz, API anahtarı gerekmez) |
-| 📦 Teslim dosyası | `OgrenciNo_Ad_Soyad_PHP_Proje.zip` |
+| 📦 Teslim | Kaynak kod: GitHub ve Google Drive · Rapor: PDF (`OgrenciNo_AdSoyad_PHP_Proje.pdf`) |
 
 ## 📑 İçindekiler
 
 1. 📌 [Projenin adı ve amacı](#bolum-1)
-2. 🚀 [Projede bulunan özellikler](#bolum-2)
+2. 🚀 [Projede bulunan özellikler](#bolum-2): veritabanı (2.5), MySQL bağlantısı ve PDO (2.5.1) ve API kullanım yeri (2.6) dahil
 3. 📂 [Klasör yapısı](#bolum-3)
 4. ⚙️ [XAMPP üzerinde projeyi çalıştırma adımları](#bolum-4)
 5. ⚠️ [Bilinen eksikler ve sonraki aşama planları](#bolum-5)
 6. 🖼️ [Ekran görüntüleri ve tanıtım videosu](#bolum-6)
 7. 🤖 [Yapay zekâ kullanımı](#bolum-7): araçlar, amaçlar, örnek istem, öğrencinin geliştirmeleri
-8. 📎 [Ekler](#bolum-8): kayıt alanları, fonksiyonlar, ödev maddeleri, güvenlik, testler, kaynaklar ve özelliklerin ayrıntıları
+8. 📎 [Ekler](#bolum-8): kayıt alanları, fonksiyonlar, ödev maddeleri, [güvenlik önlemleri ve testleri](#guvenlik), testler, kaynaklar ve özelliklerin ayrıntıları
+
+🗓️ [Vize sonrası geliştirme: haftalık güncellemeler](#gelistirme) (1–5. hafta)
+
+---
+
+<a id="gelistirme"></a>
+
+## 🗓️ Vize sonrası geliştirme: haftalık güncellemeler
+
+Vize öncesi sürümde veriler PHP dizileri, `$_SESSION` ve JSON dosyalarında tutuluyordu. Vize sonrasındaki
+5 haftalık görevde proje adım adım **MySQL**'e taşınmıştır. **Bu klasör 5. haftanın sonundaki son sürümdür**; her hafta
+yapılanlar aşağıdadır.
+
+> README'nin geri kalanında geçen **"4. hafta: MySQL veritabanı sürümü"** ifadesi, bu bölümdeki
+> 1. ve 2. haftanın birlikte yapıldığı sürümü anlatır.
+
+| Hafta | Konu | Durum |
+|---|---|---|
+| 1. hafta | Veritabanını kurma ve tabloyu tasarlama | ✅ Tamamlandı |
+| 2. hafta | PDO ile bağlantı, listeleme ve kayıt ekleme | ✅ Tamamlandı |
+| 3. hafta | Kayıt güncelleme ve silme | ✅ Tamamlandı |
+| 4. hafta | Arama, filtreleme ve sıralama | ✅ Tamamlandı |
+| 5. hafta | Kullanıcı girişi, kayıt sahipliği ve son testler | ✅ Tamamlandı |
+
+### ✅ 1. hafta: Veritabanını kurma ve tabloyu tasarlama
+
+**Ne eklendi?**
+
+- phpMyAdmin'de **`hava_takip`** veritabanı oluşturuldu (`utf8mb4_turkish_ci`: Türkçe karakterler doğru saklanır ve sıralanır).
+- JSON'daki kayıt alanları incelenip **8 ilişkili tablo** tasarlandı: `bolgeler`, `iller`, `ilceler`, `kategoriler`,
+  `uyari_turleri`, `kullanicilar`, `takipler` (ana kayıt tablosu), `takip_uyarilari`.
+- Tüm tablolarda `id` **birincil anahtar ve otomatik artan** (`PRIMARY KEY`, `AUTO_INCREMENT`); tablolar yabancı
+  anahtarlarla bağlandı (`CASCADE`, `RESTRICT`, `SET NULL`).
+- **INSERT** ile örnek veriler: 6 kullanıcı, 14 takip kaydı, 24 kayıt-uyarı eşleşmesi; ayrıca 7 bölge, 81 il, 973 ilçe,
+  5 kategori, 4 uyarı türü.
+- **SELECT** ile tüm kayıtlar ve belirli id'ye sahip kayıt sorgulandı (`veritabani/08_sorgular.sql`).
+- Kayıtları id yerine adlarla gösteren `takip_listesi` görünümü (VIEW) eklendi.
+
+**Yeni dosyalar:**
+
+| Dosya | İçerik |
+|---|---|
+| `kurulum.sql` | Veritabanı, tablolar ve örnek kayıtların tamamı; phpMyAdmin'de tek seferde "İçe aktar" |
+| `veritabani/01_veritabani.sql` … `08_sorgular.sql` | Aynı içerik konularına göre 8 dosyaya bölünmüş hâli (tablolar, konumlar, seçenekler, kullanıcılar, takipler, görünüm, sorgular) |
+
+**Ders sonu kontrolü:** örnek kayıtlar phpMyAdmin'de görüldü; `SELECT * FROM kullanicilar WHERE id = 5` sorgusu doğru kaydı getirdi.
+
+### ✅ 2. hafta: PDO ile bağlantı, listeleme ve kayıt ekleme
+
+**Ne eklendi / değişti?**
+
+- **PDO bağlantısı tek dosyada:** yeni `baglanti.php` dosyası bağlantı ayarlarını ve `vt()` fonksiyonunu içerir.
+  Tüm sayfalar `baslat.php → functions.php → baglanti.php` zinciriyle aynı bağlantıyı kullanır (ayrıntı: [2.5.1](#bolum-2)).
+- **Hazırlanan sorgular:** bütün sorgular `vtSorgu()` ile `prepare` + `execute` ve `?` yer tutucularıyla çalışır.
+- **Listeleme MySQL'den:** Takip Listem sayfası (`takip.php`) kayıtları `kullaniciListesi()` ile JOIN'li bir SELECT
+  sorgusuyla okur. Bölge / il / ilçe / kategori / uyarı listeleri (`data.php`) de artık veritabanından gelir.
+- **Ekleme formu MySQL'e bağlı:** `ekle.php` formu, zorunlu alanları PHP'de (`takipDogrula()`) kontrol eder; hata yoksa
+  `takipEkle()` kaydı INSERT ile ekler. Kayıt ve uyarıları tek işlem (transaction) olarak yazılır.
+- **Güvenli çıktı:** kullanıcının yazdığı metinler `e()` fonksiyonu ile, yani `htmlspecialchars()` ile gösterilir.
+- **Hesaplar MySQL'de:** giriş, kayıt olma ve hesap yönetimi artık JSON dosyası yerine `kullanicilar` tablosunu kullanır
+  (`fonksiyonlar/hesap.php`).
+- **Kaldırılanlar:** oturumdaki örnek kayıtlar ve "Örnek kayıtlara dön" düğmesi (`ornekKayitlariYukle()`); örnek
+  kayıtlar artık `kurulum.sql` ile gelir.
+- Bağlantı kurulamazsa nedenini yazan hata sayfası (MySQL kapalı, veritabanı kurulmamış, parola hatalı).
+
+**Değişen dosyalar:**
+
+| Dosya | Değişiklik |
+|---|---|
+| `baglanti.php` | 🆕 PDO bağlantısı: ayarlar, `vt()`, `vtHataSayfasi()` |
+| `fonksiyonlar/veritabani.php` | 🆕 `vtSorgu()`, `kodaGoreId()`, listeleri okuyan fonksiyonlar |
+| `functions.php` | İlk iş olarak `baglanti.php` ve `veritabani.php` yüklenir |
+| `baslat.php` | Hesaplar `hesaplariOku()` ile veritabanından okunur |
+| `data.php` | Bölge, il, ilçe, kategori, uyarı listeleri veritabanından |
+| `fonksiyonlar/takip.php` | Listeleme (SELECT + JOIN), ekleme (INSERT, transaction); düzenleme, silme ve durum değiştirme de SQL'e çevrildi |
+| `fonksiyonlar/hesap.php` | Hesap okuma, ekleme, güncelleme, silme `kullanicilar` tablosunda |
+| `fonksiyonlar/ilce.php` | Hazır ilçe koordinatları `ilceler` tablosundan |
+| `takip.php`, `giris.php`, `kayit.php`, `yonetim.php`, `durum.php` | Örnek kayıt yükleme kaldırıldı; mesajlar güncellendi |
+| `README.md` | 2.5 Veritabanı, 2.5.1 PDO, 2.6 API kullanım yeri ve bu bölüm eklendi |
+
+**Ders sonu kontrolü:** formdan "Niksar Ev" kaydı eklendi ve Takip Listem sayfasında MySQL'den okunarak göründü;
+takip adı boş bırakıldığında "Takip adı boş bırakılamaz." hatası verildi ve kayıt oluşmadı.
+
+### ✅ 3. hafta: Kayıt güncelleme ve silme
+
+**Ne eklendi / değişti?**
+
+- **Düzenleme sayfası kaydı id ile MySQL'den getirir:** Takip Listem'deki ⚙ Düzenle → `ekle.php?id=…`. Kayıt yalnızca
+  giriş yapan kullanıcının kayıtları arasında aranır ve mevcut bilgileri (il, ilçe, ad, kategori, durum, uyarılar,
+  yağış eşiği, açıklama) formda dolu gelir.
+- **UPDATE:** form gönderildiğinde alanlar eklemedeki kurallarla (`takipDogrula()`) doğrulanır; hata yoksa
+  `takipGuncelle()` kaydı **UPDATE** ile günceller, düzenlenme zamanını `guncelleme` sütununa yazar ve seçili
+  uyarıları yeniden kaydeder (tek işlem, transaction).
+- **DELETE yalnızca POST ile:** kartlardaki 🗑 Sil düğmesi `sil.php`'ye **POST** gönderir (onay sorulur);
+  `takipSil()` kaydı **DELETE** ile siler, kaydın uyarıları `ON DELETE CASCADE` ile birlikte silinir.
+  `sil.php` adresi GET ile açılırsa hiçbir şey silinmez, listeye dönülür.
+- **Hazırlanan sorgular:** UPDATE ve DELETE de `?` yer tutucularıyla çalışır ve `WHERE id = ? AND kullanici_id = ?`
+  koşulunu içerir; böylece yalnızca kendi kaydınız değişir.
+- **Geçersiz / bulunmayan id için anlaşılır mesaj** (bu hafta eklendi): önceden `ekle.php?id=abc` sessizce boş bir
+  "yeni kayıt" formu açıyordu; artık mesaj verip listeye döner.
+
+| Durum | Örnek | Gösterilen mesaj |
+|---|---|---|
+| Sayı olmayan / negatif id | `ekle.php?id=abc`, `ekle.php?id=-3` | "Geçersiz kayıt numarası. Düzenlemek için listeden bir kayıt seçin." |
+| Bulunmayan ya da başkasının kaydı | `ekle.php?id=9999` | "Düzenlenecek kayıt bulunamadı. Silinmiş olabilir." |
+| Silmede bulunmayan id | `sil.php` → `id=9999` | "Silinecek kayıt bulunamadı. Daha önce silinmiş olabilir." |
+| Silmede geçersiz id | `sil.php` → `id=abc` | "Geçersiz kayıt numarası." |
+| Durum değiştirmede bulunmayan id | `durum.php` → `id=9999` | "Kayıt bulunamadı. Silinmiş olabilir." |
+
+**Değişen dosyalar:**
+
+| Dosya | Değişiklik |
+|---|---|
+| `ekle.php` | Geçersiz id kontrolü (`FILTER_VALIDATE_INT`, en az 1); güncelleme başarısızsa mesaj; açıklama yorumu MySQL'e göre güncellendi |
+| `takip.php` | Kartın altında, kayıt düzenlendiyse "· Düzenlendi: tarih, saat" gösterilir (`guncelleme` sütunu) |
+| `dil/en.php` | Yeni mesajların İngilizcesi |
+| `fonksiyonlar/takip.php` | (2. haftada SQL'e çevrilmişti) `takipGuncelle()` UPDATE, `takipSil()` DELETE, `takipDurumDegistir()` UPDATE |
+| `sil.php`, `durum.php` | (değişmedi) yalnızca POST, CSRF kontrolü, geçersiz / bulunmayan id mesajları |
+
+**Ders sonu kontrolü:** bir kayıt eklendi, ⚙ Düzenle ile adı ve uyarıları değiştirildi, sayfa yeniden açılınca
+değişiklik ve "Düzenlendi" zamanı göründü; ardından kayıt 🗑 Sil ile silindi. Dört temel işlem (ekleme, listeleme,
+güncelleme, silme) MySQL üzerinden çalışmaktadır.
+
+### ✅ 4. hafta: Arama, filtreleme ve sıralama
+
+**Ne eklendi / değişti?**
+
+- **Kelimeyle arama:** Takip Listem'deki **Ara** kutusu; takip adında, açıklamada, il adında veya ilçe adında geçen
+  kelimeyi bulur (ör. "kayak", "Trabzon", "Çankaya").
+- **Filtre:** kategori (Ev, İş / Okul, Aile, Seyahat, Diğer) ve durum (Aktif, Duraklatıldı). Arama ile filtreler
+  **birlikte** kullanılabilir (ör. `takip.php?ara=bahçe&kategori=aile&durum=aktif`).
+- **Sıralama:** eklenme tarihine ve kayıt numarasına (id) göre **artan ve azalan**. Seçenekler kodda önceden
+  belirlenmiştir (`TAKIP_SIRALAMALARI`); adresten yalnızca anahtar gelir (`?sirala=eski`), `ORDER BY`'a yazılan
+  SQL bu listeden alınır. Listede olmayan bir değer yok sayılır ve uyarı gösterilir.
+- **Hepsi MySQL'de:** arama, filtre ve sıralama önceden PHP'de dizi üzerinde yapılıyordu (`takipFiltrele()`);
+  artık tek bir SELECT sorgusunda yapılır (`takipAra()`; eski `takipFiltrele()` kaldırıldı): `LIKE ?` ile arama, `kt.kod = ?` ve `t.durum = ?` ile
+  filtre, beyaz listeden `ORDER BY`. Kullanıcının yazdığı `%` ve `_` düz karakter olarak aranır (`ESCAPE`).
+- **Sonuç yoksa mesaj:** "“xyz” aramasına uyan kayıt bulunamadı." (filtre de seçiliyse "… ve seçili filtrelere …")
+  ve "Aramayı ve filtreleri temizle" bağlantısı.
+- **Seçili değerler korunur:** arama kutusu, kategori, durum ve sıralama form gönderildikten sonra seçili kalır;
+  hızlı kategori düğmeleri, durum değiştirme ve silme sonrasında da arama / filtre / sıralama kaybolmaz.
+- Sonuç satırı: "1 / 3 kayıt gösteriliyor · Arama: "kayak" · Kategori: Seyahat".
+
+```sql
+SELECT t.id
+  FROM takipler t
+  JOIN kullanicilar k ON k.id = t.kullanici_id
+  JOIN iller i        ON i.id = t.il_id
+  LEFT JOIN ilceler c ON c.id = t.ilce_id
+  JOIN kategoriler kt ON kt.id = t.kategori_id
+ WHERE k.kullanici_adi = ?                                   -- yalnızca giriş yapan kullanıcının kayıtları
+   AND (t.baslik LIKE ? OR t.aciklama LIKE ? OR i.ad LIKE ? OR c.ad LIKE ?)   -- arama varsa
+   AND kt.kod = ?                                            -- kategori seçildiyse
+   AND t.durum = ?                                           -- durum seçildiyse
+ ORDER BY t.eklenme DESC, t.id DESC                          -- TAKIP_SIRALAMALARI'ndan
+```
+
+| Sıralama seçeneği (`?sirala=`) | Ekranda | SQL |
+|---|---|---|
+| `yeni` (varsayılan) | Eklenme tarihi: yeniden eskiye | `t.eklenme DESC, t.id DESC` |
+| `eski` | Eklenme tarihi: eskiden yeniye | `t.eklenme ASC, t.id ASC` |
+| `id_azalan` | Kayıt no: büyükten küçüğe | `t.id DESC` |
+| `id_artan` | Kayıt no: küçükten büyüğe | `t.id ASC` |
+
+**Değişen dosyalar:**
+
+| Dosya | Değişiklik |
+|---|---|
+| `fonksiyonlar/takip.php` | 🆕 `TAKIP_SIRALAMALARI`, `takipAra()` (arama + filtre + sıralama tek SQL sorgusunda) |
+| `takip.php` | Ara kutusu, Sırala seçimi, "Uygula / Temizle", sonuç satırı, "sonuç yok" mesajı, seçili değerlerin korunması |
+| `sil.php`, `durum.php` | İşlemden sonra arama ve sıralama da korunur (`filtre_ara`, `filtre_sirala`) |
+| `assets/style.css` | Arama kutusu; telefonda arama ve sıralama tam genişlik |
+| `dil/en.php` | Yeni metinlerin İngilizcesi |
+
+**Ders sonu kontrolü:** arama ("kayak") ve filtre (Aile) ayrı ayrı, sonra birlikte ("bahçe" + Aile) denendi;
+sonuçlar eklenme tarihine göre iki yönde sıralandı; sonuç bulunmayan bir arama ("xyz") mesaj verdi.
+
+### ✅ 5. hafta: Kullanıcı girişi, kayıt sahipliği ve son testler
+
+**Ne eklendi / değişti?**
+
+- **Kullanıcı tablosu ve iki test hesabı:** `kullanicilar` tablosu (1. haftada kuruldu) farklı kayıtları olan iki test
+  hesabı içerir: `ayse_kaya` (kayıt 1, 2, 3) ve `mehmet_demir` (kayıt 4, 5, 6). Giriş bilgileri: [4.1](#bolum-4).
+- **Parolalar:** kayıt olurken ve parola değiştirirken `password_hash()` ile özet olarak saklanır; girişte
+  `password_verify()` ile doğrulanır. Veritabanında açık parola yoktur.
+- **Oturum (session):** giriş başarılıysa oturum kimliği yenilenir (`session_regenerate_id`) ve kullanıcı
+  `$_SESSION['kullanici']` içine yazılır. **Bu hafta** oturuma kullanıcının veritabanı numarası (`id`) da eklendi.
+  Çıkış (POST + CSRF) oturumdaki kullanıcıyı siler.
+- **Giriş zorunlu:** Takip Listem, ekleme / düzenleme, silme, durum değiştirme ve Hesabım sayfaları `girisGerekli()`
+  ile başlar; giriş yapılmamışsa (ya da çıkış yapıldıysa) giriş sayfasına yönlendirilir.
+- **Kayıt sahipliği sunucuda:** her kayıt `kullanici_id` ile bir kullanıcıya bağlıdır.
+  - **Ekleme:** `kullanici_id` formdan değil **oturumdan** alınır (`takipSahibiId()` → `aktifKullaniciId()`; bu hafta
+    netleştirildi). Forma sahte bir `kullanici_id` eklense bile kayıt giriş yapan kullanıcıya eklenir.
+  - **Listeleme ve arama:** `WHERE k.kullanici_adi = ?` — yalnızca oturumdaki kullanıcının kayıtları.
+  - **Düzenleme, silme, durum değiştirme:** kayıt önce kullanıcının kendi kayıtları arasında aranır, sorgu da
+    `WHERE id = ? AND kullanici_id = ?` koşuluyla çalışır. Başkasının kaydı "bulunamadı" olarak görünür.
+- **İki hesapla erişim denemeleri** yapıldı: Hesap A, Hesap B'nin kaydının düzenleme adresini açamadı; gizli `id`
+  değiştirilerek gönderilen düzenleme, silme ve durum istekleri kaydı değiştirmedi. Adımlar ve sonuçlar:
+  **[TESTLER.md](TESTLER.md)**.
+- **kurulum.sql güncellendi:** başına test hesapları ve kayıt sahipliği testi notu eklendi; tablo yapısı değişmedi
+  (kullanıcı tablosu ve yabancı anahtarlar 1. haftadan beri var). Proje temiz bir veritabanına `kurulum.sql` ile
+  kurularak temel işlemler yeniden denendi (TESTLER.md › 0).
+- **TESTLER.md eklendi:** kurulum, giriş / çıkış, ekleme, güncelleme, silme, arama, filtre + arama, sıralama ve iki
+  hesap arasındaki erişim denemeleri (adımlar, beklenen sonuç, sonuç).
+
+**Değişen / yeni dosyalar:**
+
+| Dosya | Değişiklik |
+|---|---|
+| `TESTLER.md` | 🆕 Test senaryoları: adımlar ve sonuçlar (güvenlik testleri dahil) |
+| `baslat.php`, `fonksiyonlar/genel.php` | 🆕 `girdileriDuzenle()`: güvenlik testinde bulunan hatanın düzeltmesi |
+| `fonksiyonlar/oturum.php` | Girişte oturuma `id` yazılır; 🆕 `aktifKullaniciId()` |
+| `fonksiyonlar/hesap.php` | `oturumuTazele()` oturumdaki `id`'yi de günceller (eski oturumlar için) |
+| `fonksiyonlar/takip.php` | 🆕 `takipSahibiId()`: ekleme / güncelleme / silme / durumda `kullanici_id` oturumdan |
+| `kurulum.sql`, `veritabani/05_kullanicilar.sql` | Test hesapları notu (yapı aynı) |
+| `README.md` | Kurulum adımları, test hesapları, eskimiş açıklamalar güncellendi |
+
+**Ders sonu kontrolü:** hesaplar yalnızca kendi kayıtlarına erişebiliyor; çıkış yapıldığında kayıt sayfaları giriş
+ekranına yönlendiriyor; proje bu README'deki adımlarla (XAMPP → `kurulum.sql` → `localhost`) kurulabiliyor.
 
 ---
 
@@ -70,7 +288,7 @@ ya da silebilir. Ana sayfadaki **Konumum** düğmesi kullanıcının bulunduğu 
 - **Ana sayfa:** uygulamanın adı ve açıklaması, ortada şehir arama kutusu; arama kutusunun solunda **İstanbul**,
   sağında **Ankara** için anlık hava kartı (simge, sıcaklık, en yüksek / en düşük, yağış ihtimali; iki şehir tek
   istekte alınır, dar ekranda kartlar aramanın altında yan yana durur). 7 bölge kartı (il sayılarıyla). Her kartın
-  sağ üstünde o bölgeyi anlatan, elle çizilmiş hareketli bir simge vardır (ör. Marmara'da boğaz köprüsü, Karadeniz'de
+  sağ üstünde o bölgeyi anlatan, projeye özel hazırlanmış hareketli bir simge vardır (ör. Marmara'da boğaz köprüsü, Karadeniz'de
   bulut ve yağmur, Doğu Anadolu'da karlı dağlar; `bolgeSimgesi()`, fonksiyonlar/gorunum.php).
 - **Bölge seçimi:** bölgeye tıklanınca illeri listelenir; her il için anlık sıcaklık ve 3 günlük tahmin.
 - **Arama:** Türkçe karakter ve büyük/küçük harf duyarsız ("şanlı", "IZMIR"); "Tokat", "Erbaa", "İstanbul: Beşiktaş"
@@ -132,7 +350,8 @@ ya da silebilir. Ana sayfadaki **Konumum** düğmesi kullanıcının bulunduğu 
 - **Kayıt silme** (`sil.php`): POST ile, onay penceresiyle.
 - **Durum değiştirme** (`durum.php`): her kartın altındaki **Aktif / Duraklatıldı** düğmeleriyle takip duraklatılır ya da
   yeniden aktif edilir; karttaki durum etiketi, sayaçlar ve bildirimler hemen güncellenir.
-- **Filtreleme:** kategoriye ve/veya duruma göre (GET), hızlı kategori düğmeleri.
+- **Arama, filtreleme ve sıralama:** kelimeyle arama, kategoriye ve/veya duruma göre filtre, tarihe veya kayıt
+  numarasına göre sıralama (GET); hızlı kategori düğmeleri.
 - **Bildirim zili:** seçilen uyarılar bugün veya yarın gerçekleşecekse sesli bildirim; okunmamış sayısı, tek tek ya da
   toplu silme, bildirime tıklayınca o yerin hava durumu.
 - **Hesabım:** ad soyad, e-posta ve parola güncelleme, hesabı silme.
@@ -153,14 +372,14 @@ ya da silebilir. Ana sayfadaki **Konumum** düğmesi kullanıcının bulunduğu 
 - **Kullanıcılar tablosu:** her satırda aynı boyda, simgeli **Kayıtları · Düzenle · Sil** düğmeleri (kendi satırında
   Sil yerine **Hesabım**).
 
-Her özelliğin ayrıntısı ve test senaryoları [Ekler](#8-ekler) bölümündedir.
+Her özelliğin ayrıntısı ve test senaryoları [Ekler](#bolum-8) bölümündedir.
 
 ### 2.4. 📱 Responsive tasarım (telefon / tablet / bilgisayar)
 
 Site her ekran genişliğine uyum sağlar; telefonda ve tablette sayfa bozulmaz, yana kaydırma (yatay kaydırma çubuğu)
 oluşmaz. Bunun için `header.php`'de `<meta name="viewport" content="width=device-width, initial-scale=1.0">` etiketi
 ve `assets/style.css` içinde 40'tan fazla `@media` kuralı vardır. Hazır bir CSS kütüphanesi kullanılmamıştır;
-düzen CSS Grid ve Flexbox ile elle yazılmıştır.
+düzen CSS Grid ve Flexbox ile yazılmıştır.
 
 | Ekran | Genişlik | Görünüm |
 |---|---|---|
@@ -180,6 +399,250 @@ Galaxy S9+ (320 px), iPad Mini dikey (768 px) ve yatay (1024 px), iPad Pro 11 ya
 1024, 1366 ve 1920 px genişlikte 12 sayfa. Hiçbir sayfada yatay kaydırma oluşmamış, efektler her cihazda çalışmıştır
 (ör. ana sayfada aynı anda 94 animasyonlu öğe).
 
+### 2.5. 🗄️ Veritabanı (MySQL) — 4. hafta
+
+4. haftadan itibaren veriler `$_SESSION` ve JSON dosyaları yerine **MySQL** veritabanında (`hava_takip`) saklanır.
+Kurulum dosyası `kurulum.sql`; aynı içerik konularına göre `veritabani/` klasöründe 8 dosyaya bölünmüştür.
+
+```
+bolgeler (7) ──< iller (81) ──< ilceler (973)
+                    │              │
+kullanicilar ──< takipler >────────┘   (ilçe boşsa il merkezi)
+                    │  └──> kategoriler
+                    └──< takip_uyarilari >── uyari_turleri
+```
+
+| Tablo | Ne tutar | Anahtarlar |
+|---|---|---|
+| `bolgeler` | 7 coğrafi bölge | `id` birincil anahtar (AUTO_INCREMENT), `kod` benzersiz |
+| `iller` | 81 il ve merkez koordinatı | `bolge_id` → `bolgeler.id` |
+| `ilceler` | 973 ilçe ve koordinatı | `il_id` → `iller.id`; `(il_id, kod)` benzersiz |
+| `kategoriler` | Ev, İş / Okul, Aile, Seyahat, Diğer | `kod` benzersiz |
+| `uyari_turleri` | Yağış, Don / buzlanma, Kuvvetli rüzgâr, Aşırı sıcak | `kod` benzersiz |
+| `kullanicilar` | Hesaplar (parola `password_hash()` özeti olarak) | `kullanici_adi` ve `eposta` benzersiz |
+| `takipler` | **Ana kayıt tablosu:** kullanıcıların takip ettiği yerler | `kullanici_id`, `il_id`, `ilce_id` (boş olabilir), `kategori_id` yabancı anahtar |
+| `takip_uyarilari` | Bir kayıtta seçili uyarılar (çoka-çok ilişki) | `(takip_id, uyari_turu_id)` birincil anahtar |
+
+- **Silme kuralları (yabancı anahtar):** kullanıcı silinince kayıtları, kayıt silinince uyarıları da silinir
+  (`ON DELETE CASCADE`); içinde kayıt olan il veya kategori silinemez (`RESTRICT`).
+- **PHP bağlantısı:** proje klasöründeki `baglanti.php` dosyasında PDO ile kurulur (`vt()` fonksiyonu); sorgu yardımcısı `vtSorgu()` `fonksiyonlar/veritabani.php` içindedir. Tüm sorgular
+  hazırlanmış ifadeyle (`prepare` + `execute`, `?` yer tutucuları) çalışır; formdan gelen değer sorgu metnine eklenmez.
+- **Kayıt ekleme ve güncelleme** tek işlem (transaction) olarak yapılır: kayıt ve uyarıları birlikte yazılır,
+  bir hata olursa hiçbiri kalmaz.
+- **Okunabilir liste:** `takip_listesi` görünümü (VIEW) kayıtları id'ler yerine adlarla gösterir.
+- Bağlantı kurulamazsa site çökmez; nedeni (MySQL kapalı, veritabanı kurulmamış, parola hatalı) yazan bir sayfa görünür.
+
+Oturumda (`$_SESSION`) artık yalnızca giriş yapan kullanıcı, form güvenlik anahtarı, tek seferlik mesajlar ve
+bildirimler tutulur. `veri/` klasöründe yalnızca site kullanılırken oluşan önbellek ve ayar dosyaları kalır.
+
+### 2.5.1. 🔌 MySQL'e nasıl bağlandık? (PDO)
+
+Site, MySQL veritabanına PHP'nin **PDO** (PHP Data Objects) sınıfıyla bağlanır. PDO, PHP'nin içinde hazır gelir;
+XAMPP'ta `pdo_mysql` eklentisi varsayılan olarak açıktır, ek bir kurulum gerekmez.
+
+**Veritabanı kullanımı şu iki dosyada toplanmıştır:**
+
+| Dosya : satır | İçerik | Görevi |
+|---|---|---|
+| 📄 `baglanti.php` : 23–26 | `VT_SUNUCU`, `VT_AD`, `VT_KULLANICI`, `VT_PAROLA` | Bağlantı ayarları (XAMPP varsayılanı: `localhost`, `hava_takip`, `root`, boş parola) |
+| 📄 `baglanti.php` : 33–53 | `vt()` | PDO bağlantısını kurar ve döndürür |
+| 📄 `baglanti.php` : 59 | `vtHataSayfasi()` | Bağlanılamazsa nedenini yazan hata sayfası |
+| 📄 `fonksiyonlar/veritabani.php` : 15 | `vtSorgu()` | Sorguyu hazırlar (`prepare`), değerleri gönderir (`execute`) |
+| 📄 `fonksiyonlar/veritabani.php` : 27 | `kodaGoreId()` | Kodu id'ye çevirir (ör. `'trabzon'` → 57) |
+
+Sorguların kendisi ilgili fonksiyon dosyalarındadır: hesaplar `fonksiyonlar/hesap.php`, takip kayıtları
+`fonksiyonlar/takip.php`, bölge/il/ilçe listeleri `fonksiyonlar/veritabani.php`.
+
+**Bağlantı sırası:** her sayfa aynı zinciri izler, bu yüzden bütün sayfalar tek bir bağlantıyı kullanır.
+
+```
+sayfa (ör. takip.php) → baslat.php → functions.php → baglanti.php → vt()
+```
+
+**1) Bağlantının kurulması (`baglanti.php`):**
+
+```php
+const VT_SUNUCU    = 'localhost';     // MySQL'in çalıştığı bilgisayar
+const VT_AD        = 'hava_takip';    // veritabanının adı
+const VT_KULLANICI = 'root';          // MySQL kullanıcısı
+const VT_PAROLA    = '';              // XAMPP'ta root parolası varsayılan olarak boştur
+
+function vt()
+{
+    static $baglanti = null;          // bağlantı sayfa başına bir kez kurulur
+    if ($baglanti === null) {
+        try {
+            $baglanti = new PDO(
+                'mysql:host=' . VT_SUNUCU . ';dbname=' . VT_AD . ';charset=utf8mb4',   // DSN
+                VT_KULLANICI,
+                VT_PAROLA,
+                [
+                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_EMULATE_PREPARES   => false,
+                ]
+            );
+        } catch (PDOException $hata) {
+            vtHataSayfasi($hata);     // MySQL kapalı / veritabanı yok / parola hatalı
+        }
+    }
+    return $baglanti;
+}
+```
+
+| Parça | Anlamı | Neden |
+|---|---|---|
+| `mysql:host=...;dbname=...;charset=utf8mb4` | **DSN** (bağlantı adresi): sürücü, sunucu, veritabanı ve karakter seti | `utf8mb4` ile Türkçe karakterler (ç, ğ, ı, ş…) bozulmadan yazılır ve okunur |
+| `ERRMODE_EXCEPTION` | SQL hatasında `PDOException` fırlatılır | Hata sessizce geçmez; `try/catch` ile yakalanıp kullanıcıya anlaşılır mesaj gösterilir |
+| `FETCH_ASSOC` | Satırlar sütun adıyla gelir: `$satir['baslik']` | Kod okunur olur; sütun sırasına bağımlı kalmaz |
+| `EMULATE_PREPARES => false` | Hazırlanmış ifadeyi PHP taklit etmez, MySQL'in kendisi hazırlar | Sorgu metni ile değerler MySQL'e ayrı ayrı gider (SQL enjeksiyonuna karşı ek güvence) |
+| `static $baglanti` | İlk çağrıda kurulan bağlantı saklanır | Bir sayfada 10 sorgu olsa da MySQL'e yalnızca **bir kez** bağlanılır |
+
+**2) Sorgu çalıştırma (`fonksiyonlar/veritabani.php` → `vtSorgu()`):**
+
+```php
+function vtSorgu($sql, $degerler = [])
+{
+    $ifade = vt()->prepare($sql);   // 1. SQL kalıbı MySQL'e gönderilir: "... WHERE id = ?"
+    $ifade->execute($degerler);     // 2. Değerler ayrı gönderilir: [3]
+    return $ifade;                  // 3. Sonuç: foreach ile satır satır ya da fetchColumn() ile okunur
+}
+```
+
+**PDO mantığı — hazırlanmış ifade (prepared statement):** Formdan gelen değer SQL metninin içine
+**yazılmaz**. Sorgu `?` yer tutucularıyla hazırlanır, değerler ayrıca gönderilir. MySQL değeri her zaman
+"veri" olarak görür, "komut" olarak çalıştırmaz.
+
+```php
+// ❌ Yanlış (yapılmadı): değer sorgu metnine ekleniyor → SQL enjeksiyonuna açık
+vt()->query("DELETE FROM takipler WHERE id = " . $_POST['id']);
+
+// ✅ Projede kullanılan: değer ayrı gönderiliyor (fonksiyonlar/takip.php → takipSil)
+vtSorgu('DELETE FROM takipler WHERE id = ? AND kullanici_id = ?', [$id, $kullaniciId]);
+```
+
+İkinci örnekteki `kullanici_id = ?` koşulu, bir kullanıcının başkasının kaydını silememesini de sağlar.
+
+**Projede kullanılan PDO yöntemleri:**
+
+| Yöntem | Ne yapar | Projede örnek |
+|---|---|---|
+| `new PDO(...)` | Bağlantıyı açar | `baglanti.php` → `vt()` |
+| `prepare()` + `execute()` | Hazırlanmış ifadeyle sorgu çalıştırır | `vtSorgu()` (tüm SELECT, INSERT, UPDATE, DELETE sorguları) |
+| `foreach (vtSorgu(...) as $satir)` | Sonuç satırlarını tek tek okur (PDOStatement doğrudan döngüye girer) | Hesaplar, kullanıcının takip listesi, bölge/il/ilçe listeleri |
+| `fetchColumn()` | Tek bir değer okur | `kodaGoreId()` ve ilçe id'si → yalnızca `id` |
+| `lastInsertId()` | Son eklenen satırın otomatik id'si | Yeni takip kaydı ve yeni hesap eklendikten sonra |
+| `beginTransaction()` / `commit()` / `rollBack()` | Birden çok sorguyu tek işlem yapar | `takipEkle()`, `takipGuncelle()` |
+
+**3) Tek işlem (transaction) örneği — `fonksiyonlar/takip.php` → `takipEkle()`:** Bir takip kaydı iki
+tabloya yazılır (`takipler` + `takip_uyarilari`). İkisi birlikte başarılı olmalıdır; biri hata verirse
+hiçbiri kaydedilmez.
+
+```php
+vt()->beginTransaction();
+try {
+    vtSorgu('INSERT INTO takipler (kullanici_id, il_id, ...) VALUES (?, ?, ...)', [...]);
+    $id = (int)vt()->lastInsertId();             // yeni kaydın id'si
+    takipUyarilariniYaz($id, $veri['uyarilar']); // uyarılar ikinci tabloya
+    vt()->commit();                              // ikisi de başarılı → kalıcı yap
+} catch (PDOException $hata) {
+    vt()->rollBack();                            // hata → hiçbir şey yazılmamış olur
+    throw $hata;
+}
+```
+
+**4) Bağlantı kurulamazsa (`vtHataSayfasi()`):** site boş sayfa veya PHP hatası göstermez; hata koduna
+göre ne yapılacağını yazan bir sayfa açılır.
+
+| Hata kodu | Neden | Çözüm |
+|---|---|---|
+| 1049 | `hava_takip` veritabanı yok | phpMyAdmin'de `kurulum.sql` dosyasını "İçe aktar" ile yükleyin |
+| 2002 | MySQL sunucusuna ulaşılamıyor | XAMPP Control Panel'de MySQL'i başlatın |
+| 1045 | Kullanıcı adı veya parola hatalı | `baglanti.php`'deki `VT_KULLANICI` ve `VT_PAROLA` ayarlarını kontrol edin |
+
+**Neden PDO?** PHP'de MySQL'e bağlanmanın iki yolu vardır: `mysqli` ve `PDO`. Projede PDO seçildi çünkü
+hazırlanmış ifadeleri `?` yer tutucusu ve tek bir `execute([...])` çağrısıyla sade biçimde destekler,
+hataları istisna (exception) olarak verir ve aynı kod küçük değişiklikle başka veritabanlarıyla da
+(SQLite, PostgreSQL) çalışabilir.
+
+### 2.6. 🔗 API kullanım yeri
+
+Hava durumu, hava kalitesi ve ilçe koordinatı verileri veritabanından değil, internetteki
+[Open-Meteo](https://open-meteo.com/) servisinden alınır. Open-Meteo ücretsizdir ve **API anahtarı istemez**;
+bu yüzden projede gizli bir anahtar ya da ayar dosyası yoktur, istek doğrudan adrese atılır.
+
+**API kullanımı yalnızca şu iki dosyada mevcuttur:**
+
+| Dosya | İçindeki API'ler |
+|---|---|
+| 📄 `fonksiyonlar/hava.php` | Hava durumu (Forecast API) ve hava kalitesi (Air Quality API); ortak istek fonksiyonu `apiGetir()` de bu dosyadadır |
+| 📄 `fonksiyonlar/ilce.php` | İlçe koordinatı (Geocoding API); isteği `hava.php`'deki `apiGetir()` ile atar |
+
+Diğer sayfalar (`index.php`, `il.php`, `takip.php`, `fonksiyonlar/bildirim.php`) API'ye kendileri istek atmaz;
+yalnızca bu iki dosyadaki fonksiyonları çağırır.
+
+**API linkleri (adreslerin yazıldığı satırlar):**
+
+| Fonksiyon | Dosya : satır | API adresi | Ne getirir |
+|---|---|---|---|
+| `bolgeHavaGetir()` | `fonksiyonlar/hava.php` : 56 | `https://api.open-meteo.com/v1/forecast` | Birden çok ilin anlık havası + 3 günlük tahmin (tek istekte) |
+| `ilHavaGetir()` | `fonksiyonlar/hava.php` : 92 | `https://api.open-meteo.com/v1/forecast` | Tek il/ilçe: anlık hava, 7 günlük ve saatlik tahmin |
+| `havaKalitesiGetir()` | `fonksiyonlar/hava.php` : 434 | `https://air-quality-api.open-meteo.com/v1/air-quality` | Avrupa Hava Kalitesi İndeksi, PM2.5, PM10 vb. |
+| `geocodingAra()` | `fonksiyonlar/ilce.php` : 110 | `https://geocoding-api.open-meteo.com/v1/search` | İlçe adından koordinat (enlem, boylam) |
+| `apiGetir()` | `fonksiyonlar/hava.php` : 15–30 | (hepsinin ortak isteği) | Adrese istek atar, gelen JSON'u PHP dizisine çevirir |
+
+**Bu fonksiyonların çağrıldığı sayfalar:**
+
+| Dosya : satır | Çağrı | Neden |
+|---|---|---|
+| `index.php` : 63 | `bolgeHavaGetir()` | Seçilen bölgedeki tüm illerin kartları |
+| `index.php` : 84 | `bolgeHavaGetir()` | Giriş yapan kullanıcının takip özetleri (en fazla 6) |
+| `index.php` : 97 | `bolgeHavaGetir()` | Üstteki İstanbul ve Ankara kartları |
+| `takip.php` : 73 | `bolgeHavaGetir()` | Takip listesindeki kayıtların canlı havası |
+| `fonksiyonlar/bildirim.php` : 145 | `bolgeHavaGetir()` | Bildirim zili için eşik/uyarı kontrolü |
+| `il.php` : 57 | `ilHavaGetir()` | İl/ilçe sayfasının ayrıntılı tahmini |
+| `il.php` : 60 | `havaKalitesiGetir()` | İl/ilçe sayfasındaki hava kalitesi kutusu |
+| `fonksiyonlar/ilce.php` : 177, 179 | `geocodingAra()` | İlçe koordinatı; önce ilçe adıyla, bulunamazsa "ilçe, il" biçiminde |
+
+**Link nasıl oluşur?** Adresin sabit kısmı kodda yazılıdır; değişen kısım bir dizide hazırlanıp
+`http_build_query()` ile adresin sonuna eklenir:
+
+```php
+$parametreler = [
+    'latitude'      => implode(',', $enlemler),   // illerin enlemleri (veritabanından)
+    'longitude'     => implode(',', $boylamlar),
+    'current'       => 'temperature_2m,weather_code,is_day',
+    'daily'         => 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max',
+    'timezone'      => 'Europe/Istanbul',
+    'forecast_days' => 3,
+];
+$veri = apiGetir('https://api.open-meteo.com/v1/forecast?' . http_build_query($parametreler));
+```
+
+Örneğin yalnızca Trabzon ve Rize için giden link (tarayıcıya yapıştırılırsa JSON cevabı görülür):
+
+```
+https://api.open-meteo.com/v1/forecast?latitude=41.0,41.02&longitude=39.72,40.52&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Europe/Istanbul&forecast_days=3
+```
+
+**Neden böyle kullanıldı?**
+
+- **Tek ortak istek fonksiyonu (`apiGetir`):** dört API de aynı yoldan çağrılır. 10 saniyelik zaman aşımı,
+  JSON çözme ve hata kontrolü tek yerde yazılıdır. İnternet yoksa veya servis cevap vermezse `null` döner;
+  sayfa çökmez, yalnızca hava kartları gösterilmez.
+- **`http_build_query()`:** parametreleri elle `&` ile birleştirmek yerine PHP'nin kendi fonksiyonu kullanılır.
+  Böylece Türkçe karakterli ilçe adları (ör. "Akçaabat") ve virgüller adrese doğru biçimde (URL kodlamalı) eklenir.
+- **Bölgeyi tek istekte almak (`bolgeHavaGetir`):** Open-Meteo virgülle ayrılmış birden çok koordinatı kabul eder.
+  Bir bölgedeki 10–15 il için 10–15 ayrı istek yerine **tek istek** atılır; sayfa çok daha hızlı açılır ve
+  servise gereksiz yük binmez.
+- **İl sayfası ayrı fonksiyon (`ilHavaGetir`):** ana sayfa kartları için 3 günlük kısa veri yeterlidir;
+  saatlik ve 7 günlük ayrıntılı veri yalnızca il/ilçe sayfası açıldığında istenir.
+- **Geocoding sonucu saklanır:** bulunan ilçe koordinatı `veri/ilce-konumlari.json` dosyasına yazılır; aynı ilçe
+  bir daha açıldığında API'ye sorulmaz (ayrıntı: [4.2](#bolum-4) ve Ek J).
+- **API adresleri fonksiyonların içinde:** her adres yalnızca bir fonksiyonda kullanıldığı için, adresin
+  hangi parametrelerle çağrıldığı aynı yerde okunabilsin diye ayrı bir ayar dosyasına taşınmadı.
+  Veritabanı ayarları ise birden çok yerden kullanıldığı için `baglanti.php` içinde toplanmıştır.
+
 ---
 
 <a id="bolum-3"></a>
@@ -187,7 +650,7 @@ Galaxy S9+ (320 px), iPad Mini dikey (768 px) ve yatay (1024 px), iPad Pro 11 ya
 ## 📂 3. Klasör yapısı
 
 ```
-hava-takip-3hafta/
+hava-takip-5hafta-Gelistirme/
 ├── index.php            Ana sayfa: arama (öneri listesi, Konumum), İstanbul / Ankara kartları, bölgeler, takip özeti
 ├── il.php               İl / ilçe sayfası: anlık durum, hava efekti, tavsiyeler, hava kalitesi, 7 gün, saatlik ayrıntı
 ├── ilce-secim.php       İl sayfasındaki ilçe listesi (il.php dahil eder)
@@ -212,24 +675,29 @@ hava-takip-3hafta/
 ├── baslat.php           Her sayfanın başında: oturum, veri, fonksiyonlar, tema, dil
 ├── header.php           Ortak üst kısım: navbar, logo, tarih / saat kartları, bildirim zili, hesap, dil ve tema düğmeleri
 ├── footer.php           Ortak alt kısım (telif satırı) ve küçük JavaScript: navbar göstergesi, saat, bildirim paneli, parola göster
-├── data.php             7 bölge, 81 il, 973 ilçe, kategoriler, durumlar, örnek kayıtlar, başlangıç hesapları
+├── baglanti.php         MySQL bağlantısı (PDO): bağlantı ayarları ve vt() fonksiyonu
+├── data.php             Bölge / il / ilçe, kategori ve uyarı listelerini veritabanından okur; durumlar
+├── kurulum.sql          Veritabanı, tablolar ve örnek kayıtların tamamı (phpMyAdmin → İçe aktar)
+├── TESTLER.md           Test senaryoları: adımlar ve sonuçlar (ekleme, güncelleme, silme, arama, iki hesap, güvenlik)
+├── veritabani/          kurulum.sql'in konularına göre bölünmüş hâli (01 → 08 sırasıyla)
+│   ├── 01_veritabani.sql  02_tablolar.sql  03_konumlar.sql  04_secenekler.sql
+│   └── 05_kullanicilar.sql  06_takipler.sql  07_gorunum.sql  08_sorgular.sql
 ├── functions.php        Fonksiyon dosyalarını dahil eder
 ├── fonksiyonlar/
+│   ├── veritabani.php   Sorgu yardımcısı vtSorgu(), sabit listelerin okunması
 │   ├── genel.php        Metin, arama, tarih, güvenli çıktı, dişli simgesi
-│   ├── hava.php         Open-Meteo API, hava kodları, simgeler, tavsiyeler, hava kalitesi
-│   ├── takip.php        Takip listesi: ekle, düzenle, sil, durum değiştir, doğrula, filtrele, say; kaydın yeri (il / ilçe)
+│   ├── hava.php         ⚡ API kullanımı mevcuttur: Open-Meteo API, hava kodları, simgeler, tavsiyeler, hava kalitesi
+│   ├── takip.php        Takip listesi (takipler tablosu): oku, ekle, düzenle, sil, durum değiştir, doğrula, filtrele, say
 │   ├── oturum.php       Giriş / çıkış, yetki, CSRF, tek seferlik mesajlar
-│   ├── hesap.php        Hesap CRUD (veri/kullanicilar.json)
+│   ├── hesap.php        Hesap CRUD (kullanicilar tablosu)
 │   ├── bildirim.php     Bildirim üretme, okundu, silme
 │   ├── gorunum.php      Mevsim teması, mevsim parçacıkları, il sayfası hava efektleri, bölge simgeleri
-│   ├── ilce.php         İlçe listesi, ilçe koordinatı (API'li ve API'siz), "il: ilçe" araması, harita bağlantısı
+│   ├── ilce.php         ⚡ API kullanımı mevcuttur (Geocoding): İlçe listesi, ilçe koordinatı (API'li ve API'siz), "il: ilçe" araması, harita bağlantısı
 │   └── dil.php          Türkçe / İngilizce çeviri (sayfa çıktısını çevirir)
 ├── dil/
 │   └── en.php           İngilizce sözlük (Türkçe → İngilizce)
 ├── veri/
 │   ├── .htaccess        Klasörün tarayıcıdan açılmasını engeller
-│   ├── kullanicilar.json  Kullanıcı hesapları (parolalar özet olarak)
-│   ├── ilce-merkezleri.json  "Merkez" dışındaki 922 ilçenin hazır koordinatı (API bulamazsa ve Konumum'da kullanılır)
 │   ├── ilce-konumlari.json   API'den bulunan ilçe koordinatları (site kullanılırken otomatik oluşur)
 │   └── ayarlar.json     Admin'in seçtiği site teması (tema kaydedilince otomatik oluşur)
 ├── assets/
@@ -240,9 +708,6 @@ hava-takip-3hafta/
 │   ├── tavsiye/         11 animasyonlu uyarı / tavsiye simgesi: mont, hırka, yağmurluk, şemsiye, rüzgâr … (SVG)
 │   ├── mevsim/          Mevsim parçacıkları: kar tanesi, akçaağaç yaprakları, kiraz çiçeği, gün ışığı (SVG)
 │   └── sahne/           Hava efektlerindeki bulutlar (SVG)
-│   ├── Ana Sayfa/       6 görüntü: mevsim açılışı, ana sayfa, koyu tema, bölgeler, giriş
-│   ├── Kullanıcı/       8 görüntü: kullanıcı ana sayfası, Hesabım, Takip Listem, ekleme, bildirim, duraklatma
-│   └── Admin/           4 görüntü: yönetici Hesabım ve Yönetim paneli
 ├── README.md            Bu açıklama dosyası
 └── README.docx          Aynı açıklamanın Word biçimi
 ```
@@ -253,12 +718,18 @@ hava-takip-3hafta/
 
 ## ⚙️ 4. XAMPP üzerinde projeyi çalıştırma adımları
 
-1. [XAMPP](https://www.apachefriends.org/)'ı kurun ve **XAMPP Control Panel**'den **Apache**'yi başlatın (PHP 8 veya üzeri).
-   MySQL gerekmez.
-2. ZIP dosyasını açın ve `hava-takip-3hafta` klasörünü `C:\xampp\htdocs\` içine kopyalayın.
-3. Tarayıcıda (Chrome, Edge veya Firefox) `http://localhost/hava-takip-3hafta/` adresini açın.
+1. [XAMPP](https://www.apachefriends.org/)'ı kurun ve **XAMPP Control Panel**'den **Apache** ve **MySQL**'i başlatın
+   (PHP 8 veya üzeri).
+2. Projeyi indirin (GitHub'da **Code → Download ZIP**), ZIP dosyasını açın ve proje klasörünü (ör. `hava-takip-5hafta-Gelistirme`) `C:\xampp\htdocs\` içine kopyalayın.
+3. **Veritabanını kurun:** `http://localhost/phpmyadmin` → üst menüden **İçe aktar** → proje klasöründeki
+   `kurulum.sql` → **İçe aktar**. `hava_takip` veritabanı 8 tablo, örnek kullanıcılar ve örnek kayıtlarla oluşur.
+   (İsteğe bağlı: önce **Yeni** ile `hava_takip` veritabanını `utf8mb4_turkish_ci` karşılaştırmasıyla oluşturup
+   `veritabani/` klasöründeki dosyaları 02 → 08 sırasıyla tek tek de içe aktarabilirsiniz.)
+   MySQL'de `root` parolası koyduysanız `baglanti.php` dosyasındaki `VT_PAROLA` ayarına yazın.
+4. Tarayıcıda (Chrome, Edge veya Firefox) `http://localhost/hava-takip-5hafta-Gelistirme/` adresini açın
+   (klasörü başka adla kopyaladıysanız adresteki adı ona göre değiştirin).
    PHP dosyalarına çift tıklayarak açmayın; sayfalar mutlaka `localhost` üzerinden açılmalıdır.
-4. Giriş yapmak için aşağıdaki test hesaplarından birini kullanın ya da **Kayıt Ol** ile yeni bir hesap açın.
+5. Giriş yapmak için aşağıdaki test hesaplarından birini kullanın ya da **Kayıt Ol** ile yeni bir hesap açın.
    **Konumum** düğmesi de `localhost` üzerinden açıldığında çalışır (tarayıcı konum izni ister).
 
 Hava durumu, hava kalitesi ve ilçe koordinatı verileri internetten alındığı için bilgisayarın internete bağlı olması
@@ -274,28 +745,33 @@ yalnızca hava bilgisi yerine uyarı mesajı görünür. Sayfa eski görünürse
 
 | Rol | Kullanıcı adı | Parola | Yetkiler |
 |---|---|---|---|
-| Yönetici | `admin` | `Admin123` | Kendi takip listesi + **Yönetim** paneli (hesaplar, site teması, tüm kayıtlar, il / ilçe koordinatları) |
-| Kullanıcı | `kullanici` | `Kullanici123` | Kendi takip listesini görme, ekleme, düzenleme, silme, filtreleme; Hesabım |
+| Yönetici | `admin` (Selin Aydın) | `Admin123` | Kendi takip listesi + **Yönetim** paneli (hesaplar, site teması, tüm kayıtlar, il / ilçe koordinatları) |
+| Kullanıcı — **test hesabı A** | `ayse_kaya` (Ayşe Kaya) | `Deneme123` | 3 kayıt (1, 2, 3) — kendi takip listesini görme, ekleme, düzenleme, silme, arama, filtreleme; Hesabım |
+| Kullanıcı — **test hesabı B** | `mehmet_demir` (Mehmet Demir) | `Deneme123` | 3 kayıt (4, 5, 6) — A ile aynı yetkiler, farklı kayıtlar |
+| Kullanıcı | `zeynep_celik` | `Deneme123` | 3 kayıt |
+| Kullanıcı | `emre_yilmaz`, `elif_arslan` | `Deneme123` | 2'şer kayıt |
+
+Kayıt sahipliği testi (iki hesapla ayrı ayrı giriş) A ve B hesaplarıyla yapılır; adımlar [TESTLER.md](TESTLER.md)'de.
+Bu hesaplar yalnızca bu proje için oluşturulmuş örnek hesaplardır; gerçek kişi veya parola değildir.
 
 Yeni bir hesap da navbar'daki **Kayıt Ol** düğmesiyle açılabilir (rolü her zaman "kullanıcı" olur; boş takip listesiyle başlar).
 
-Parolalar açık metin olarak değil, `password_hash()` ile üretilmiş özet (hash) olarak `veri/kullanicilar.json`
-dosyasında saklanır; giriş sırasında `password_verify()` ile kontrol edilir.
-Her hesap ilk girişte örnek kayıtlarla başlar (`kullanici`: 5 kayıt, `admin`: 2 kayıt).
-Takip listesi sayfasının altındaki **"Örnek kayıtlara dön"** düğmesiyle liste sıfırlanabilir.
+Parolalar açık metin olarak değil, `password_hash()` ile üretilmiş özet (hash) olarak `kullanicilar` tablosunda
+saklanır; giriş sırasında `password_verify()` ile kontrol edilir. Örnek kullanıcılar ve 14 örnek takip kaydı
+`kurulum.sql` ile gelir; veritabanını ilk hâline döndürmek için `kurulum.sql` yeniden içe aktarılabilir.
 
 ### 4.2. 📍 İlçe koordinatları
 
-İlçe adları `data.php` içindedir. Bir ilçenin koordinatı iki yoldan gelir:
+İlçe adları ve hazır koordinatları veritabanındaki `ilceler` tablosundadır. Bir ilçenin koordinatı iki yoldan gelir:
 
 1. **API'den (Geocoding):** İlçe ilk açıldığında adı [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
    (veriler GeoNames) ile sorulur, ör. "Erbaa, Tokat". Gelen enlem/boylam (genelde ilçenin şehir merkezi)
    `veri/ilce-konumlari.json` dosyasına kaydedilir; sonraki açılışlarda API'ye sorulmadan dosyadan okunur.
 2. **Hazır koordinat (yedek):** API ilçeyi bulamazsa ya da aynı adlı başka bir yeri bulursa
-   `veri/ilce-merkezleri.json` dosyasındaki hazır koordinat kullanılır. Bu dosyadaki koordinatlar da Open-Meteo
+   `ilceler` tablosundaki hazır koordinat (`enlem`, `boylam`) kullanılır. Bu koordinatlar da Open-Meteo
    Geocoding'den (GeoNames) bir kez toplanıp kaydedilmiştir (ayrıntı: Ek J).
 
-"Merkez" ilçesi için il merkezinin koordinatı (`data.php`) kullanılır.
+"Merkez" ilçesi için il merkezinin koordinatı (`iller` tablosu) kullanılır.
 
 İsteğe bağlı: admin olarak giriş yapıp `ilce-kontrol.php` sayfasında "Sonraki 50 ilçe" ile ilerlenirse tüm ilçeler
 önceden bulunur ve bulunamayan ilçe varsa listelenir.
@@ -308,9 +784,9 @@ Takip listesi sayfasının altındaki **"Örnek kayıtlara dön"** düğmesiyle 
 
 - **E-posta doğrulaması yok.** Kayıt olurken e-posta adresinin biçimi ve benzersizliği kontrol edilir, ancak adrese
   doğrulama e-postası gönderilmez. → Sonraki aşamada doğrulama bağlantısı.
-- **Veritabanı yok.** Takip kayıtları `$_SESSION` içinde tutulur: tarayıcı kapanınca veya oturum süresi dolunca
-  sıfırlanır; yönetim paneli yalnızca aynı tarayıcıda giriş yapılmış hesapların kayıtlarını görür.
-  Hesaplar ve ayarlar `veri/` klasöründeki JSON dosyalarında kalıcıdır. → Sonraki aşamada **MySQL** ile kalıcı ve ortak veri.
+- **Bildirimler ve site teması veritabanında değil.** Bildirimler oturumda (`$_SESSION`), admin'in seçtiği site
+  teması ve API'den bulunan ilçe koordinatları `veri/` klasöründeki dosyalarda tutulur.
+  → Sonraki aşamada bildirimler ve ayarlar için de tablo.
 - **Bildirimler** yalnızca site açıkken oluşur ve görünür; e-posta veya telefon bildirimi yok.
   → Zamanlanmış görev (cron) ile e-posta bildirimi.
 - **Şehrin içindeki yeni ilçeler** (ör. Çukurova, Karesi, Ortahisar, Haliliye) için API'de ilçe adıyla bir yer
@@ -323,6 +799,7 @@ Takip listesi sayfasının altındaki **"Örnek kayıtlara dön"** düğmesiyle 
 - **Giriş ↔ kayıt geçişi** iki ayrı PHP sayfası arasında yapıldığı için sayfa yenilenir; kayma animasyonu yeni sayfa
   açıldıktan sonra oynar. → Sonraki aşamada iki form tek sayfada, JavaScript ile yenilemeden geçiş.
 - **Tarih ve saat kartları** navbar'ın yanında yer gerektirdiği için yalnızca 1201 pikselden geniş ekranlarda görünür.
+- **Güvenlik sınırları** (oturuma bağlı giriş kilidi, HTTP güvenlik başlıkları) [Ek D](#guvenlik)'de yazılıdır.
 - Ödev kapsamı gereği sunucuda ölçek / performans testi yapılmamıştır.
 
 ---
@@ -331,67 +808,10 @@ Takip listesi sayfasının altındaki **"Örnek kayıtlara dön"** düğmesiyle 
 
 ## 🖼️ 6. Ekran görüntüleri ve tanıtım videosu
 
-> 📁 **Ekran görüntüleri proje klasöründe değil, Google Drive'dadır.** Drive bağlantıları (proje yedeği; tanıtım
-> videosu ve ekran görüntüleri) ödev teslim mesajında GitHub bağlantısıyla birlikte paylaşılmıştır.
-
-Drive'daki klasörde **AnaSayfa**, **Kullanıcı** ve **Admin** olmak üzere üç alt klasör vardır; görüntüler sıra
-numaralıdır (toplam 22 görüntü: Ana Sayfa 6, Kullanıcı 11, Admin 5). Görüntüler XAMPP üzerinde gerçek hava verisiyle,
-3. haftanın son tasarımıyla alınmıştır. Kullanıcı görüntüleri bir takip kaydının baştan sona yolculuğunu sırayla
-gösterir: ekleme → bildirim → duraklatma → düzenleme → yeniden aktif etme → yeni bildirim.
-
-### 6.1. ✅ Ödevde istenen ekran görüntüleri
-
-| Ödevde istenen | Ekran görüntüsü |
-|---|---|
-| Ana sayfa | `AnaSayfa/2.Ana Sayfa.png` |
-| Kayıt listeleme ekranı | `Kullanıcı/4.Kullanıcı TakipListem.png` |
-| Yeni kayıt ekleme ekranı | `Kullanıcı/5.Kullanıcı Yeni Takip Ekle.png` |
-| Filtreleme veya kayıt silme işlemi | `Kullanıcı/4.Kullanıcı TakipListem.png` (filtre alanı ve Sil düğmeleri), `Admin/4.Admin Yönetim.png` (kayıt silme) |
-| Kayıt düzenleme (ek) | `Kullanıcı/9.Kullanıcı Edilen Takip Düzenlemesi.png` |
-
-### 6.2. 🏠 Ana Sayfa (`AnaSayfa/`)
-
-| Dosya | İçerik |
-|---|---|
-| `AnaSayfa/1.Mevsim Tema Ana Sayfa ilk Açılış.png` | Ana sayfanın ilk açılışı: sonbahar teması, ekrana düşen akçaağaç yaprakları, ortada mevsim simgesi ve "Sonbahar" yazısı |
-| `AnaSayfa/2.Ana Sayfa.png` | Ana sayfa (açık tema): navbar ve yanındaki tarih / saat kartları, İstanbul ve Ankara hava kartları, Konumum düğmeli arama kutusu, örnek aramalar, bölge kartları |
-| `AnaSayfa/3.KoyuTema AnaSayfa.png` | Ana sayfa (koyu tema) |
-| `AnaSayfa/4.Bölgeler.png` | 7 coğrafi bölge kartı: il sayıları ve sağ üstte bölgeyi anlatan hareketli simge; altta footer ve "© 2026 HavaTakip · Tüm hakları saklıdır." yazısı |
-| `AnaSayfa/5.Bölgeler Tıkladığımızda.png` | Bir bölgeye (Marmara) tıklanınca illerin anlık sıcaklığı ve 3 günlük tahmini |
-| `AnaSayfa/6.Giriş Ekranı.png` | Giriş ekranı: solda form (Giriş Yap / Kayıt Ol sekmeleri, parolayı göster düğmesi), sağda mevsim renginde, hava simgeleri süzülen tanıtım bölümü |
-
-
-### 6.3. 👤 Kullanıcı (`Kullanıcı/`)
-
-| Dosya | İçerik |
-|---|---|
-| `Kullanıcı/1.Kullanıcı AnaSayfa.png` | Giriş yapan kullanıcının ana sayfası: "Takip ettikleriniz" özet kartları; navbar'da Takip Listem sayacı, bildirim zili, kullanıcı adı, ⚙ dişli ve Çıkış |
-| `Kullanıcı/2.Kullanıcı Ayarları.png` | Hesabım (navbar'daki ⚙ dişliyle açılır): hesap bilgileri ve bilgileri güncelleme formu |
-| `Kullanıcı/3.Kullanıcı Ayarları.png` | Hesabım: parola değiştirme ve hesabı silme (onay için parola ve onay kutusu) |
-| `Kullanıcı/4.Kullanıcı TakipListem.png` | Takip Listem: karşılama bölümü, simgeli sayaç kartları (toplam / aktif / duraklatıldı / bugün uyaran), kategori hızlı filtresi, kategori / durum filtresi ve kayıt kartları |
-| `Kullanıcı/5.Kullanıcı Yeni Takip Ekle.png` | Yeni takip ekleme formu: il, ilçe (isteğe bağlı), takip adı, kategori, durum ve uyarı seçimi |
-| `Kullanıcı/6.Kullanıcı Yeni Takip Takip Listesinde Gormesi Bildirim.png` | Yeni kayıt (ev · Çanakkale) eklendikten sonra listenin başında vurgulu kart; bildirim sesi çalar ve zilde kırmızı okunmamış sayısı çıkar (panel kendiliğinden açılmaz) |
-| `Kullanıcı/7.Kullanıcı Yeni Takip Takip Listesinde Gormesi Bildirim.png` | Zile tıklanınca açılan bildirim paneli: animasyonlu şemsiye simgesiyle yağış uyarıları, "Tümünü temizle" ve tek tek kapatma (×) düğmeleri |
-| `Kullanıcı/8.Kullanıcı Yeni Takip Takip Listesinde Duraklatması.png` | Kaydın Duraklatıldı düğmesiyle duraklatılması; kart soluklaşır ve uyarı vermez |
-| `Kullanıcı/9.Kullanıcı Edilen Takip Düzenlemesi.png` | Kartın ⚙ Düzenle düğmesiyle açılan "Takibi düzenle" formu: il, ilçe, ad, kategori, durum ve uyarılar önceki değerleriyle dolu gelir |
-| `Kullanıcı/10.Kullanıcı Yeni Takip Takip Listesinde Aktif Etmesi.png` | Düzenlenen kaydın yeniden aktif edilmesi: kartta animasyonlu şemsiye simgeli uyarı ("Bugün yağış ihtimali %13 (eşiğiniz %10)") ve zilde yeni bildirim sayısı |
-| `Kullanıcı/11.Kullanıcı Yeni Takip Takip Listesinde Düzenledikten ve Aktif Ettikten Sonra Bildirim.png` | Düzenleme ve aktif etme sonrası bildirim panelinde yeni uyarı |
-
-
-### 6.4. 🛡️ Admin (`Admin/`)
-
-| Dosya | İçerik |
-|---|---|
-| `Admin/1.Admin Ayarlar.png` | Yöneticinin Hesabım sayfası; navbar'da yöneticiye özel Yönetim bağlantısı |
-| `Admin/2.Admin Ayarlar2.png` | Parola değiştirme; sistemdeki tek yönetici olduğu için hesap silme yerine uyarı |
-| `Admin/3.Admin Yönetim.png` | Yönetim paneli: karşılama bölümü (Yeni hesap, Koordinatlar, İlçe kontrolü), bölüm sekmeleri, sayaç kartları ve site teması (dört mevsim) seçimi |
-| `Admin/4.Admin Yönetim.png` | Kullanıcılar tablosu (simgeli Kayıtları / Düzenle / Hesabım / Sil düğmeleri) ve tüm kullanıcıların takip kayıtları tablosu (kullanıcıya göre süzme, Sil) |
-| `Admin/5.Admin Yönetim.png` | İl ve ilçe koordinatları: bölgelere göre 81 il kartı, il / ilçe arama kutusu, "Tüm ilçeleri aç" düğmesi ve koordinat kaynağı sayaçları |
-
-### 6.5. 🎬 Tanıtım videosu
-
-▶️ Uygulamanın amacını anlatan ve temel özelliklerini çalışır hâlde gösteren yaklaşık 4 dakikalık tanıtım videosu,
-ekran görüntüleriyle birlikte Google Drive klasöründedir (bağlantı teslim mesajındadır).
+- **Ekran görüntüleri** (giriş, kayıt listesi, düzenleme formu, arama ve filtre sonucu) teslim edilen PDF raporundadır.
+  Görüntüler XAMPP üzerinde, bu sürümle alınmıştır.
+- **Tanıtım videosu** en fazla 1 dakikadır: giriş, kayıt ekleme, düzenleme, silme, arama ve filtreleme ile koddan bir
+  bölüm gösterilir. Video bağlantısı PDF raporundadır.
 
 ---
 
@@ -423,7 +843,9 @@ Yönergede sayılan amaçlara göre:
 | Uygulama geliştirme konusunda öneriler alma | Form doğrulama, güvenlik (XSS, CSRF, parola özeti), Post/Redirect/Get, veri saklama yöntemleri |
 
 Ayrıca: İngilizce sözlüğün hazırlanması, 922 ilçenin hazır koordinatının Open-Meteo Geocoding'den toplanması ve
-bu README'nin yazımında yardım alınmıştır.
+bu README'nin yazımında yardım alınmıştır. Vize sonrasında MySQL tablolarının ve `kurulum.sql`'in hazırlanması,
+kodun PDO'ya taşınması, arama / sıralama, kayıt sahipliği kontrolü, otomatik testler, TESTLER.md, haftalık raporlar ve
+teslim raporunun metinleri de Claude yardımıyla hazırlanmıştır.
 
 ### 7.3. 💬 Kullanılan örnek bir istem (prompt)
 
@@ -450,14 +872,20 @@ Diğer örnekler:
 ### 7.4. ✍️ Öğrencinin kendi yaptığı geliştirmeler
 
 Proje fikri, özellikler ve tasarım kararları öğrenciye aittir. Yapay zekâ bu fikirleri koda dökmek için kullanılmış;
-her değişiklik öğrenci tarafından kendi bilgisayarında (XAMPP) denenmiş, beğenilmeyen veya hatalı bulunan kısımlar
+site öğrencinin kendi bilgisayarında (XAMPP) denenmiş, beğenilmeyen veya hatalı bulunan kısımlar
 öğrencinin geri bildirimiyle değiştirilmiştir.
 
 **Proje fikri ve kapsam**
 - Proje konusunun seçilmesi; polen takibi fikrinden, polen verisinin Türkiye için yetersiz olduğu fark edilince
   **kişisel hava durumu takibine** geçilmesi kararı.
 - Open-Meteo veri kaynağının bulunması; Türkiye'yi 7 bölge, 81 il ve ilçeler üzerinden ele alma; şehir bazında arama fikri.
-- Her haftanın ayrı klasörde saklanması (`hava-takip-1hafta`, `hava-takip-2hafta`, `hava-takip-3hafta`).
+- Her haftanın ayrı klasörde saklanması (`hava-takip-1hafta`, `hava-takip-2hafta`, `hava-takip-3hafta`, `hava-takip-4hafta`).
+
+**Vize sonrası (MySQL) yönlendirmeleri**
+- Tek tablo yerine birbiriyle ilişkili tablolar kurulması ve örnek kullanıcılara gerçekçi adlar verilmesi.
+- SQL'in konularına göre ayrı dosyalara bölünmesi (`veritabani/` klasörü).
+- Veritabanı bağlantısının ayrı bir `baglanti.php` dosyasında toplanması; API adreslerinin README'de gösterilmesi.
+- `kurulum.sql`'in XAMPP'ta içe aktarılması, işlemlerin sitede denenmesi ve ekran görüntülerinin alınması.
 
 **Özellik fikirleri**
 - 7 günlük tahmin, saat saat ayrıntı, yağışın hangi saatlerde beklendiğinin gösterilmesi, tarih ve gün bilgisi.
@@ -498,7 +926,7 @@ her değişiklik öğrenci tarafından kendi bilgisayarında (XAMPP) denenmiş, 
   açık renkli bir kutuda, büyük harfle ve **kayan koyu seçim kutusuyla** gösterilmesi, menünün tam ortada durması,
   navbar'daki tüm yazıların aynı yazı tipinde olması; düğmelerin hap değil **köşeleri hafif yuvarlatılmış dikdörtgen**
   olması; kullanıcı adı ile Çıkış arasına **⚙ dişli** (hesap ayarları).
-- Bölge kartlarının boş sağ üst köşesine bir şey eklenmesi (→ bölgeyi anlatan, elle çizilmiş **hareketli bölge simgesi**).
+- Bölge kartlarının boş sağ üst köşesine bir şey eklenmesi (→ bölgeyi anlatan, projeye özel hazırlanmış **hareketli bölge simgesi**).
 - **Takip Listem** ve **Yönetim** sayfalarının daha modern ve animasyonlu olması; bildirim panelinde ve uyarılarda
   "yağmurluğunu al" gibi **animasyonlu simgeler**.
 - Giriş ve kayıt ekranının sitenin konseptine göre modern tasarlanması; kayıtta görselin solda, girişte sağda olması.
@@ -552,15 +980,15 @@ her değişiklik öğrenci tarafından kendi bilgisayarında (XAMPP) denenmiş, 
 
 ### 🧩 Ek B. Kullanıcı tanımlı fonksiyonlar (seçmeler)
 
-Projede toplam **103** kullanıcı tanımlı fonksiyon vardır; konularına göre `fonksiyonlar/` klasöründeki 9 dosyaya
+`fonksiyonlar/` klasöründe toplam **111** kullanıcı tanımlı fonksiyon vardır; konularına göre 10 dosyaya
 ayrılmıştır ve `functions.php` hepsini dahil eder. Önemli olanlar:
 
 | Fonksiyon | Dosya | Görevi |
 |---|---|---|
 | `takipDogrula()` | fonksiyonlar/takip.php | Form verisini doğrular, alan bazında hata listesi döndürür |
-| `takipEkle()` / `takipGuncelle()` / `takipSil()` | fonksiyonlar/takip.php | Oturumdaki listeye kayıt ekler / kaydı düzenler / siler |
+| `takipEkle()` / `takipGuncelle()` / `takipSil()` | fonksiyonlar/takip.php | `takipler` tablosuna kayıt ekler (INSERT) / günceller (UPDATE) / siler (DELETE) |
 | `takipDurumDegistir()` | fonksiyonlar/takip.php | Kaydı duraklatır ya da yeniden aktif eder (aktif kayıtta en az bir uyarı olmalı) |
-| `takipFiltrele()` | fonksiyonlar/takip.php | Kayıtları kategori ve duruma göre süzer |
+| `takipAra()` | fonksiyonlar/takip.php | Arama, kategori / durum filtresi ve sıralama tek SQL sorgusunda (4. hafta) |
 | `takipSayaclari()` | fonksiyonlar/takip.php | Toplam, duruma ve kategoriye göre sayıları hesaplar |
 | `takipUyarilari()` | fonksiyonlar/takip.php | Kullanıcının seçtiği koşullara göre bugünün uyarılarını bulur |
 | `girisYap()` / `girisGerekli()` / `adminGerekli()` | fonksiyonlar/oturum.php | Giriş ve sayfa erişim kontrolü |
@@ -568,11 +996,13 @@ ayrılmıştır ve `functions.php` hepsini dahil eder. Önemli olanlar:
 | `bolgeHavaGetir()` | fonksiyonlar/hava.php | Birden çok ilin hava durumunu **tek istekle** alır |
 | `yagisAraliklari()` | fonksiyonlar/hava.php | Ardışık yağışlı saatleri "15:00–19:00" gibi aralıklara çevirir |
 | `tavsiyeler()` | fonksiyonlar/hava.php | Sıcaklık, hissedilen sıcaklık, yağış, rüzgâr ve UV'yi **birlikte** değerlendirerek giyim, şemsiye ve güvenlik tavsiyesi üretir (ör. serin + yağmurlu → "hırka yetmez, yağmurluk giyin") |
+| `vt()` / `vtSorgu()` | baglanti.php, fonksiyonlar/veritabani.php | PDO bağlantısı / hazırlanan sorgu |
 | `e()` | fonksiyonlar/genel.php | `htmlspecialchars()` kısayolu (güvenli çıktı) |
-| `hesapDogrula()` / `hesapEkle()` / `hesapGuncelle()` / `hesapSil()` | fonksiyonlar/hesap.php | Hesap CRUD işlemleri (`veri/kullanicilar.json`) |
+| `girdileriDuzenle()` | fonksiyonlar/genel.php | Metin beklenen alana liste (`alan[]=x`) gönderilirse boş metin sayar; sayfa hata vermez |
+| `hesapDogrula()` / `hesapEkle()` / `hesapGuncelle()` / `hesapSil()` | fonksiyonlar/hesap.php | Hesap CRUD işlemleri (`kullanicilar` tablosu) |
 | `bildirimleriGuncelle()` / `bildirimPaneli()` | fonksiyonlar/bildirim.php | Takip listesindeki uyarılara göre bildirim üretir, zil panelini hazırlar |
 | `aktifMevsim()` / `sahneHtml()` | fonksiyonlar/gorunum.php | Mevsim teması ve il sayfasındaki hava efekti |
-| `bolgeSimgesi($kod)` | fonksiyonlar/gorunum.php | Bölge kartının sağ üstündeki elle çizilmiş, hareketli bölge simgesi (SVG) |
+| `bolgeSimgesi($kod)` | fonksiyonlar/gorunum.php | Bölge kartının sağ üstündeki projeye özel hazırlanmış, hareketli bölge simgesi (SVG) |
 | `havaKalitesiGetir()` / `havaKalitesiDurumu()` | fonksiyonlar/hava.php | Hava kalitesi (AQI) verisi ve kategorisi |
 | `ilceKonumu()` / `takipKonumu()` | fonksiyonlar/ilce.php, takip.php | İlçe koordinatı (API, önbellek ya da hazır koordinat) |
 | `sayfayiCevir()` | fonksiyonlar/dil.php | İngilizce seçiliyse sayfa çıktısını sözlükle çevirir |
@@ -589,14 +1019,15 @@ ayrılmıştır ve `functions.php` hepsini dahil eder. Önemli olanlar:
 | 3.3 Yeni kayıt (POST) | `ekle.php`, ardından listeye yönlendirme (Post/Redirect/Get) |
 | 3.4 Doğrulama | `takipDogrula()`; hata özeti + alan altında mesaj; girilen değerler korunur |
 | 3.5 Silme | `sil.php` (POST), listeden kaldırılır, mesaj gösterilir |
-| 3.6 Filtreleme | `takip.php?kategori=…&durum=…` (GET) |
+| 3.6 Filtreleme | `takip.php?ara=…&kategori=…&durum=…&sirala=…` (GET) |
 | 3.7 Özet bilgiler | `takipSayaclari()`: toplam, aktif, duraklatılmış, uyarı veren sayaçları; durum değiştirilince hemen güncellenir |
 | 3.8 Güvenli çıktı | Tüm kullanıcı girdileri `e()` → `htmlspecialchars()` ile yazdırılır |
-| 2. hafta: `$_SESSION` | Kayıtlar oturumda; sayfa yenilenince ve çıkış/giriş sonrası korunur |
+| Vize öncesi 2. hafta: `$_SESSION` | Kayıtlar o sürümde oturumdaydı; son sürümde MySQL'de saklanır |
 | 3. hafta: durum değiştirme | `durum.php` (POST): kartlardaki Aktif / Duraklatıldı düğmeleri, `takipDurumDegistir()` |
 | 3. hafta: kayıt düzenleme | `ekle.php?id=…` (POST): kartlardaki ⚙ Düzenle; aynı doğrulama, `takipGuncelle()` |
 | 3. hafta: kayıt olma | `kayit.php` (POST): `hesapDogrula()` + `hesapEkle()`, ardından otomatik giriş |
 | 3. hafta: tasarım ve ek özellikler | Dört mevsim teması, animasyonlu simgeler ve hava efektleri, hava kalitesi, bildirimler, hesap CRUD, TR/EN, ilçe takibi (Ek F–J) |
+| 4. hafta: veritabanı | phpMyAdmin'de `hava_takip` veritabanı, 8 ilişkili tablo (`id` birincil anahtar ve otomatik artan), INSERT ile örnek kayıtlar, SELECT ile tüm kayıtlar ve id ile kayıt (`kurulum.sql`, `veritabani/`); PHP'nin PDO ile veritabanına bağlanması (bölüm 2.5) |
 
 **Ödevdeki teknik kuralların karşılığı (5. Teknik kurallar):**
 
@@ -604,15 +1035,15 @@ ayrılmıştır ve `functions.php` hepsini dahil eder. Önemli olanlar:
 |---|---|
 | PHP, HTML ve CSS ile geliştirme; PHP kodları gerçekten çalışmalı | Bütün sayfalar PHP ile üretilir: listeleme, ekleme, düzenleme, silme, filtreleme, giriş / kayıt, hesap yönetimi, hava durumu verisinin alınması ve uyarıların hesaplanması sunucuda (PHP) yapılır |
 | XAMPP | Proje XAMPP (Apache + PHP 8) üzerinde geliştirilip test edilmiştir (bölüm 4) |
-| Veriler PHP dizileri ve `$_SESSION` ile | Takip kayıtları `$_SESSION`'da; bölge / il / ilçe listeleri `data.php`'deki PHP dizilerinde; hesaplar `veri/` klasöründeki JSON dosyalarında |
-| MySQL zorunlu değil | MySQL kullanılmamıştır |
+| Veriler PHP dizileri ve `$_SESSION` ile | 3. haftaya kadar böyleydi; 4. haftada hesaplar, takip kayıtları ve listeler MySQL'e taşındı. Sayfalar veriyi yine PHP dizileri olarak kullanır (veritabanından okunur) |
+| MySQL zorunlu değil | 4. haftada MySQL (MariaDB) kullanılmaya başlandı: `hava_takip` veritabanı, PDO ile bağlantı |
 | Ekleme ve silme POST ile | `ekle.php`, `sil.php`, `durum.php`, `kayit.php`, hesap işlemleri: hepsi `method="post"` ve CSRF anahtarıyla |
 | Filtreleme GET ile | `takip.php?kategori=…&durum=…`, arama `index.php?ara=…` |
 | En az bir `foreach` | Projede 100'den fazla `foreach` döngüsü vardır (kayıt kartları, il / ilçe listeleri, tahmin günleri, uyarılar …) |
 | Koşul yapıları | `if / elseif / else` ve `? :` (üçlü koşul) yapıları: form doğrulama, uyarı koşulları, yetki kontrolleri, durum ve filtre seçimleri |
-| En az iki kullanıcı tanımlı fonksiyon | `fonksiyonlar/` klasöründe 103 kullanıcı tanımlı fonksiyon (Ek B) |
+| En az iki kullanıcı tanımlı fonksiyon | `fonksiyonlar/` klasöründe 111 kullanıcı tanımlı fonksiyon (Ek B) |
 | Hazır framework ve hazır yönetim paneli yok | Laravel vb. kullanılmamıştır; yönetim paneli (`yonetim.php`) proje için sıfırdan yazılmıştır |
-| CSS kütüphaneleri isteğe bağlı | CSS kütüphanesi kullanılmamıştır; tüm stiller `assets/style.css` içinde elle yazılmıştır |
+| CSS kütüphaneleri isteğe bağlı | CSS kütüphanesi kullanılmamıştır; tüm stiller `assets/style.css` içindedir |
 
 **JavaScript hakkında:** Ödevin zorunlu işlevlerinin hiçbiri JavaScript'e bağlı değildir. Projedeki küçük JavaScript
 parçaları yalnızca kullanım kolaylığı içindir: arama kutusundaki öneri listesi ve Konumum düğmesi (`assets/arama.js`),
@@ -621,15 +1052,21 @@ parolayı göster düğmesi, silmeden önce "emin misiniz?" onayı, ekleme formu
 (`footer.php`, `ekle.php`, `yonetim.php`). Tarayıcıda JavaScript kapatılarak yapılan testte giriş, kayıt ekleme,
 filtreleme, silme ve arama sorunsuz çalışmıştır; JavaScript kapalıyken bu parçaların yerini normal PHP formları alır.
 
-### 🔒 Ek D. Güvenlik önlemleri
+<a id="guvenlik"></a>
 
+### 🔒 Ek D. Güvenlik önlemleri ve güvenlik testleri
+
+**Alınan önlemler:**
+
+- **SQL injection:** bütün sorgular `vtSorgu()` ile hazırlanan ifade (`prepare` + `execute`) olarak çalışır; formdan veya
+  adresten gelen değer SQL metnine eklenmez. Sıralama (`ORDER BY`) kodda yazılı listeden seçilir.
 - **XSS:** kullanıcı girdileri `htmlspecialchars()` ile yazdırılır (`<script>` düz metin görünür).
 - **Parolalar:** `password_hash()` / `password_verify()`; hatalı girişte hangi bilginin yanlış olduğu söylenmez.
-- **Kaba kuvvet:** 5 hatalı girişten sonra 60 saniye bekleme.
-- **Oturum:** girişte ve çıkışta `session_regenerate_id()`; oturum çerezi `httponly`.
-- **CSRF:** ekleme, düzenleme, silme, durum değiştirme, kayıt olma, çıkış, sıfırlama, hesap, tema ve bildirim formlarında
+- **Kaba kuvvet:** 5 hatalı girişten sonra 60 saniye bekleme (oturuma bağlıdır; aşağıdaki sınırlara bakın).
+- **Oturum:** girişte ve çıkışta `session_regenerate_id()`; oturum çerezi `HttpOnly` ve `SameSite=Lax`.
+- **CSRF:** ekleme, düzenleme, silme, durum değiştirme, kayıt olma, çıkış, hesap, tema ve bildirim formlarında
   oturuma özel gizli anahtar.
-- **Veri klasörü:** `veri/.htaccess` (`Require all denied`) hesap ve ayar dosyalarının tarayıcıdan açılmasını engeller.
+- **Veri klasörü:** `veri/.htaccess` (`Require all denied`) önbellek ve ayar dosyalarının tarayıcıdan açılmasını engeller.
 - **Yetki:** takip sayfaları giriş, yönetim paneli admin rolü gerektirir; normal kullanıcı başkasının kaydını silemez ve durumunu değiştiremez.
 - **Yönlendirme:** `?geri=` ile yalnızca kendi sayfalarımıza dönülür; dış siteye yönlendirme engellenir.
 - **Veri değiştiren işlemler** (ekleme, düzenleme, silme, durum değiştirme, kayıt olma, çıkış) yalnızca POST ile yapılır.
@@ -637,11 +1074,41 @@ filtreleme, silme ve arama sorunsuz çalışmıştır; JavaScript kapalıyken bu
   "kullanıcı" olur (kayıt formundan yönetici açılamaz).
 - **Düzenleme:** `ekle.php?id=…` yalnızca kullanıcının kendi listesindeki kaydı açar; başka bir numara verilirse
   "kayıt bulunamadı" denir.
+- **Bozuk veri:** metin beklenen alana liste gönderilirse (`?kategori[]=x`) `girdileriDuzenle()` bunu boş metin sayar.
 - **Konumum:** konum bilgisi sunucuya gönderilmez; en yakın yer tarayıcıda hesaplanır.
+
+**Yapılan güvenlik testleri** (1 Ocak 2027, 29 test, hepsi başarılı; adımlar: [TESTLER.md](TESTLER.md) › 7):
+
+| Test | Ne denendi | Sonuç |
+|---|---|---|
+| SQL injection (9 test) | `' OR '1'='1`, `UNION SELECT`, `DROP TABLE` gibi 9 saldırı metni; giriş, kayıt, arama, filtre, sıralama, `id`, ekleme formu ve il sayfasında | ✅ Giriş aşılamadı, başka kayıt görünmedi, tablolar değişmedi |
+| XSS (4 test) | `<script>`, `<img onerror>`, `<svg onload>` ve tırnakla özellik ekleme; takip adı, açıklama, ad soyad, arama ve adres alanlarında | ✅ Kod çalışacak biçimde yazdırılmadı, düz metin olarak göründü |
+| CSRF (3 test) | 10 farklı form isteği anahtarsız, yanlış anahtarla; ayrıca başka oturumun anahtarıyla ve GET ile | ✅ Hiçbir veri değişmedi |
+| Yetki (4 test) | Girişsiz ve normal hesapla yönetici sayfaları, başkasının kaydı, `rol=admin` gönderme | ✅ Engellendi |
+| Oturum (5 test) | Oturum sabitleme, çerez ayarları, çıkıştan sonra eski kimlik, 5 hatalı deneme, kullanıcı adı tahmini | ✅ Beklenen sonuç |
+| Yönlendirme (1 test) | `https://…`, `//…`, `javascript:` gibi 10 adres; `geri`, `donus` ve Referer ile | ✅ Dış siteye yönlendirmedi |
+| Bozuk veri ve parola (3 test) | Metin yerine liste, sınır dışı değerler, parola özetleri | ✅ İlk denemede hata bulundu, düzeltildi |
+
+**Testte bulunan ve düzeltilen hata:** Adrese `?kategori[]=x` gibi bir liste yazılınca sayfa "Fatal error" veriyor ve dosya
+yolunu gösteriyordu. Veri sızmıyor ya da değişmiyordu. `baslat.php`'ye eklenen `girdileriDuzenle()` ile giderildi.
+
+**Testin kapsamı ve bilinen sınırlar:**
+
+- Testler, aynı tabloların **SQLite** kopyasıyla çalışan yerel bir test ortamında, otomatik betikle yapılmıştır. Profesyonel
+  bir sızma testi değildir. `veri/.htaccess` koruması Apache gerektirdiği için bu testin dışındadır.
+- 5 hatalı deneme kilidi oturuma bağlıdır; çerezini silen biri yeniden deneyebilir. Daha güçlüsü, denemeleri veritabanında
+  kullanıcı adı ve IP adresine göre saymaktır.
+- Giriş formunda CSRF anahtarı yoktur; `X-Frame-Options` ve `Content-Security-Policy` gibi HTTP güvenlik başlıkları eklenmemiştir.
+- Proje `localhost` için hazırlanmıştır. İnternette yayımlanacaksa HTTPS kullanılmalı, MySQL için parolalı ayrı bir kullanıcı
+  açılmalı, test hesapları silinmeli, `display_errors` kapatılmalı ve `.sql` / `.md` dosyaları sunucuya konmamalıdır.
 
 ### 🧪 Ek E. Test senaryoları
 
-Bu bölümde ve diğer eklerdeki tablolarda toplam **112** test senaryosu vardır.
+> Vize sonrası (MySQL) sürümün güncel test adımları ve sonuçları ayrı dosyadadır: **[TESTLER.md](TESTLER.md)**.
+> Aşağıdaki ve diğer eklerdeki senaryolar **vize öncesi sürümde** yapılmıştır. Tablolarda geçen `kullanici` hesabı ve
+> 5 örnek kayıt o sürüme aittir; bugünkü test hesapları `ayse_kaya` ve `mehmet_demir`'dir (bkz. [4.1](#bolum-4)).
+
+Bu bölümde ve diğer eklerdeki tablolarda toplam **110** test senaryosu vardır.
 
 | # | Senaryo | Beklenen sonuç | Durum |
 |---|---|---|---|
@@ -784,9 +1251,8 @@ Hesaplar üzerinde dört temel işlem yapılabilir:
 | **Update** (güncelleme) | Ad soyad, e-posta; mevcut parolayı girerek parola değiştirme | **Düzenle**: ad soyad, e-posta, rol; isteğe bağlı yeni parola |
 | **Delete** (silme) | Parola + onay kutusuyla kendi hesabını silme | **Sil** düğmesi (`hesap-sil.php`, POST) |
 
-- Hesaplar `veri/kullanicilar.json` dosyasında saklanır, bu yüzden değişiklikler tarayıcı kapansa da kalır.
-  Proje bu dosya, içinde 2 başlangıç hesabıyla gelir. Dosya açılınca parolaların özet (hash) olarak saklandığı görülür.
-  Dosya silinirse `data.php`'deki başlangıç hesapları kullanılır. `veri/.htaccess` bu klasörün tarayıcıdan açılmasını engeller.
+- Hesaplar MySQL'de `kullanicilar` tablosunda saklanır (vize öncesi sürümde `veri/kullanicilar.json` dosyasındaydı).
+  Örnek hesaplar `kurulum.sql` ile gelir; phpMyAdmin'de tabloya bakınca parolaların özet (hash) olarak saklandığı görülür.
 - Parolalar her zaman `password_hash()` özeti olarak saklanır.
 - **Kullanıcı adı değiştirilemez**, çünkü takip listesi bu ada bağlıdır.
 - Hesap silinince o hesabın takip listesi ve bildirimleri de silinir. Silinen hesap başka bir tarayıcıda açıksa
@@ -794,10 +1260,10 @@ Hesaplar üzerinde dört temel işlem yapılabilir:
 - Sistemde en az bir yönetici kalır: son yönetici silinemez ve rolü "kullanıcı" yapılamaz.
 - Admin kendi hesabını Yönetim'den silemez; bunun için Hesabım sayfası kullanılır.
 - Tüm formlar POST ile gönderilir ve CSRF anahtarı taşır. Hatalı girişte alanların altında açıklayıcı mesaj çıkar.
-- Başlangıç hesaplarının e-postaları: `admin@ornek.com`, `kullanici@ornek.com`.
+- Örnek hesapların e-postaları `@ornek.com` ile biter (ör. `ayse.kaya@ornek.com`); gerçek adres değildir.
 
 **İlgili dosyalar:** `hesabim.php`, `hesap-duzenle.php`, `hesap-sil.php`, `fonksiyonlar/hesap.php`
-(`hesaplariOku`, `hesaplariKaydet`, `hesapDogrula`, `parolaKontrol`, `hesapEkle`, `hesapGuncelle`, `hesapSil`,
+(`hesaplariOku`, `hesapDogrula`, `parolaKontrol`, `hesapEkle`, `hesapGuncelle`, `hesapSil`,
 `adminSayisi`, `oturumuTazele`, `hesapAlanHatasi`), `yonetim.php` (Kullanıcılar tablosu), `veri/.htaccess`.
 
 **Test senaryoları:**
@@ -979,8 +1445,8 @@ Yeni takip eklerken il seçildikten sonra **ilçe** de seçilebilir (isteğe ba�
 #### İlçe koordinatları: hiçbir ilçe verisiz kalmaz
 
 Bazı ilçeler (ör. **Adana / Çukurova**) Open-Meteo Geocoding'de bulunamıyordu; bu ilçelerin sayfası il merkezinin
-havasını gösteriyordu. Artık `veri/ilce-merkezleri.json` dosyasında **922 ilçenin tamamı** (Merkez ilçeler hariç)
-için hazır bir koordinat var.
+havasını gösteriyordu. Artık **922 ilçenin tamamı** (Merkez ilçeler hariç) için hazır bir koordinat var: `ilceler`
+tablosunun `enlem` ve `boylam` sütunları (vize öncesi sürümde `veri/ilce-merkezleri.json` dosyasındaydı).
 
 **Hazır koordinatlar nasıl üretildi?** Sitenin zaten kullandığı Open-Meteo Geocoding API'den (verisi GeoNames,
 CC BY 4.0) bir kez toplanıp dosyaya yazıldı; başka bir harita ya da veri seti kullanılmadı:
@@ -992,7 +1458,7 @@ CC BY 4.0) bir kez toplanıp dosyaya yazıldı; başka bir harita ya da veri set
    bu ilçelere il merkezinin koordinatı yazıldı. Merkezi farklı adlı bir yerde olan ilçeler o yerin adıyla arandı
    (ör. Kahramankazan → Kazan, Aziziye → Ilıca, Üzümlü → Cimin).
 4. API'nin hiç bulamadığı 2 ilçenin (Pülümür, Bahçe) merkez koordinatı elle girildi.
-5. Sonuçlar `data.php`'deki ilçe listesiyle eşleştirildi (922 / 922) ve `veri/ilce-merkezleri.json` dosyasına yazıldı.
+5. Sonuçlar projedeki ilçe listesiyle eşleştirildi (922 / 922) ve hazır koordinatlar olarak kaydedildi (bugün `ilceler` tablosunda, `kurulum.sql` ile gelir).
 
 Hazır koordinat ilçenin merkez yerleşimidir. Önce yine API denenir, hazır koordinat yedektir.
 
@@ -1003,10 +1469,10 @@ Geocoding aynı adlı başka bir yeri bulursa (hazır koordinattan 50 km'den uza
 
 | Kaynak | Anlamı |
 |---|---|
-| `il merkezi` | "Merkez" ilçesi: `data.php`'deki il koordinatı |
+| `il merkezi` | "Merkez" ilçesi: `iller` tablosundaki il koordinatı |
 | `geocoding` | Bu açılışta Open-Meteo Geocoding API'den çekildi ve `veri/ilce-konumlari.json`'a kaydedildi |
 | `önbellek` | Daha önce API'den çekilmişti; `veri/ilce-konumlari.json` dosyasından okundu (API'ye sorulmadı) |
-| `hazır koordinat` | API bulamadı ya da yanlış yer buldu; `veri/ilce-merkezleri.json`'daki hesaplanmış koordinat kullanıldı |
+| `hazır koordinat` | API bulamadı ya da yanlış yer buldu; `ilceler` tablosundaki hazır koordinat kullanıldı |
 
 **Yönetim › Koordinatlar** bölümü aynı bilgiyi API'ye hiç sormadan gösterir (`ilceKonumuApisiz()`,
 fonksiyonlar/ilce.php): önce il listesi, ile tıklanınca o ilin ilçeleri. Bu yüzden 81 il ve 973 ilçe sayfa açılırken
@@ -1022,7 +1488,7 @@ bekletmeden listelenir; Geocoding ile toplu kontrol için yine `ilce-kontrol.php
 - Hava durumu verileri: [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0. Ticari olmayan kullanım ücretsizdir.
 - Hava kalitesi: [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Copernicus CAMS verisi).
 - Yazı tipi: Inter (Google Fonts). İnternet yoksa sistem yazı tipi kullanılır.
-- Simgeler (hava simgeleri, uyarı simgeleri ve bölge kartlarındaki bölge simgeleri) projede SVG olarak elle
-  çizilmiştir; harita verisi kullanılmamıştır.
+- Simgeler (hava simgeleri, uyarı simgeleri ve bölge kartlarındaki bölge simgeleri) bu proje için Claude
+  yardımıyla SVG olarak hazırlanmıştır; harita verisi kullanılmamıştır.
 - İlçe koordinatları: [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) (veriler GeoNames, CC BY 4.0).
-  Hazır ilçe koordinatları (`veri/ilce-merkezleri.json`) da aynı kaynaktan bir kez toplanmıştır.
+  Hazır ilçe koordinatları (`ilceler` tablosu) da aynı kaynaktan bir kez toplanmıştır.

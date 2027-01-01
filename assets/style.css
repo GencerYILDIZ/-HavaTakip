@@ -4331,3 +4331,22 @@ footer .telif {
     .sekme-dugmeler { display: flex; }
     .sekme-dugmeler label { flex: 1 1 auto; justify-content: center; padding: 8px 10px; font-size: 12px; }
 }
+
+/* ---- 4. hafta: arama kutusu ve "sonuç yok" mesajı (Takip Listem) ---- */
+.filtre-alan input[type="search"] {
+    min-width: 240px;
+    padding: 9px 11px;
+    border: 1px solid var(--cizgi);
+    border-radius: 12px;
+    background: var(--zemin);
+    color: var(--yazi);
+    font: inherit;
+}
+.filtre-alan input[type="search"]:focus { outline: 2px solid var(--vurgu, #2f80ed); outline-offset: 1px; }
+.takip-filtre .arama-alan { flex: 1 1 240px; }
+.takip-filtre .arama-alan input { width: 100%; }
+.sonuc-yok .ipucu { font-size: 14px; color: var(--yazi-soluk); margin-top: -4px; }
+@media (max-width: 760px) {
+    .takip-filtre .arama-alan, .takip-filtre .siralama-alan { grid-column: 1 / -1; }
+    .filtre-alan input[type="search"] { min-width: 0; width: 100%; }
+}

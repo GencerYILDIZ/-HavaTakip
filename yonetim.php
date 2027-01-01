@@ -12,9 +12,8 @@
  * - İl ve ilçe koordinatları: 81 il listelenir; bir ile tıklanınca (<details>) o ilin
  *   ilçelerinin koordinatları açılır. Hava servisine sorulmaz (önbellek / hazır koordinat).
  *
- * Not: Kayıtlar oturumda (session) tutulduğu için admin, yalnızca bu tarayıcıda
- * giriş yapılmış hesapların kayıtlarını görür. Sonraki dönemde MySQL'e
- * geçildiğinde tüm kullanıcıların verisi tek veritabanında olacak.
+ * Hesaplar ve kayıtlar MySQL veritabanından okunur; admin, hiç giriş yapmamış
+ * kullanıcılar dahil tüm hesapların kayıtlarını görür.
  */
 
 require_once 'baslat.php';
@@ -35,7 +34,6 @@ $ozet        = [];   // kullanıcı başına sayaçlar
 foreach ($kullanicilar as $kadi => $hesap) {
     $liste = kullaniciListesi($kadi);
     $ozet[$kadi] = [
-        'listeVar' => isset($_SESSION['listeler'][$kadi]),
         'sayac'    => takipSayaclari($liste, $kategoriler, $durumlar),
     ];
 
@@ -191,13 +189,9 @@ require 'header.php';
                             </td>
                             <td data-label="E-posta"><?php echo e($hesap['eposta'] ?? '—'); ?></td>
                             <td data-label="Rol"><span class="rol rol-<?php echo $hesap['rol']; ?>"><?php echo $hesap['rol'] == 'admin' ? 'Yönetici' : 'Kullanıcı'; ?></span></td>
-                            <?php if ($ozet[$kadi]['listeVar']): ?>
-                                <td data-label="Kayıt"><?php echo $ozet[$kadi]['sayac']['toplam']; ?></td>
-                                <td data-label="Aktif"><?php echo $ozet[$kadi]['sayac']['durum']['aktif']; ?></td>
-                                <td data-label="Duraklatıldı"><?php echo $ozet[$kadi]['sayac']['durum']['pasif']; ?></td>
-                            <?php else: ?>
-                                <td colspan="3" class="soluk" data-label="Kayıt">Bu oturumda henüz giriş yapmadı</td>
-                            <?php endif; ?>
+                            <td data-label="Kayıt"><?php echo $ozet[$kadi]['sayac']['toplam']; ?></td>
+                            <td data-label="Aktif"><?php echo $ozet[$kadi]['sayac']['durum']['aktif']; ?></td>
+                            <td data-label="Duraklatıldı"><?php echo $ozet[$kadi]['sayac']['durum']['pasif']; ?></td>
                             <td data-label="İşlemler">
                                 <!-- İşlemler: hepsi aynı boyda, simgeli düğmeler -->
                                 <div class="tablo-islem">
@@ -287,8 +281,7 @@ require 'header.php';
         <?php endif; ?>
 
         <p class="soluk kucuk-not">
-            Kayıtlar oturumda tutulduğu için bu panel yalnızca bu tarayıcıda giriş yapılmış hesapları gösterir.
-            Kalıcı ve ortak veri için sonraki aşamada MySQL kullanılacaktır.
+            Kayıtlar MySQL veritabanında (hava_takip) saklanır; bu panel tüm hesapların kayıtlarını gösterir.
         </p>
     </section>
 

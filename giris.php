@@ -49,7 +49,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (girisYap($kullaniciAdi, $parola, $kullanicilar)) {
                 // BAŞARILI
                 unset($_SESSION['hataliGiris'], $_SESSION['girisKilidi']);
-                ornekKayitlariYukle($kullaniciAdi, $ornekTakipler);  // ilk girişte örnek kayıtlar
                 mesajEkle('basari', 'Hoş geldiniz, ' . aktifKullanici()['adSoyad'] . '.');
                 header('Location: ' . $geri);
                 exit;

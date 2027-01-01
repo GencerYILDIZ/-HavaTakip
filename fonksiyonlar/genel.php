@@ -9,6 +9,24 @@
  * ========================================================== */
 
 /**
+ * Formdan / adresten gelen verileri beklenen biçime getirir (baslat.php her sayfada çağırır).
+ * Sayfalar her alanda metin bekler. Adres elle ?kategori[]=x biçiminde değiştirilirse PHP liste
+ * (dizi) üretir ve trim() gibi fonksiyonlar hata verir; bu yüzden liste gelen alan boş metin sayılır.
+ * Tek istisna ekleme formundaki uyarı kutularıdır (uyarilar[]): orada liste beklenir.
+ */
+function girdileriDuzenle($girdiler)
+{
+    foreach ($girdiler as $alan => $deger) {
+        if ($alan === 'uyarilar' && is_array($deger)) {
+            $girdiler[$alan] = array_values(array_filter($deger, 'is_string'));
+        } elseif (is_array($deger)) {
+            $girdiler[$alan] = '';
+        }
+    }
+    return $girdiler;
+}
+
+/**
  * Metni aramaya uygun hâle getirir: küçük harf, Türkçe karakter yok, boşluk yok.
  * Örnek: "Şanlıurfa" → "sanliurfa",  "İSTANBUL" → "istanbul"
  */

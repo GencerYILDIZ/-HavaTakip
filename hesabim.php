@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (hesapGuncelle($kullanicilar, $kullaniciAdi, $sonuc['veri'])) {
                 mesajEkle('basari', 'Bilgileriniz güncellendi.');
             } else {
-                mesajEkle('hata', 'Bilgiler kaydedilemedi. veri klasörüne yazma izni olduğundan emin olun.');
+                mesajEkle('hata', 'Bilgiler kaydedilemedi. Veritabanı bağlantısını kontrol edin.');
             }
             header('Location: hesabim.php');
             exit;
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (hesapGuncelle($kullanicilar, $kullaniciAdi, $veri)) {
                 mesajEkle('basari', 'Parolanız değiştirildi.');
             } else {
-                mesajEkle('hata', 'Parola kaydedilemedi. veri klasörüne yazma izni olduğundan emin olun.');
+                mesajEkle('hata', 'Parola kaydedilemedi. Veritabanı bağlantısını kontrol edin.');
             }
             header('Location: hesabim.php');
             exit;
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 mesajEkle('bilgi', 'Hesabınız ve takip listeniz silindi. Görüşmek üzere!');
                 header('Location: giris.php');
             } else {
-                mesajEkle('hata', 'Hesap silinemedi. veri klasörüne yazma izni olduğundan emin olun.');
+                mesajEkle('hata', 'Hesap silinemedi. Veritabanı bağlantısını kontrol edin.');
                 header('Location: hesabim.php');
             }
             exit;

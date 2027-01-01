@@ -8,8 +8,12 @@
  *                                               (Takip Listem'deki kartta "⚙ Düzenle").
  * POST ile gönderildiğinde: veriler doğrulanır.
  *     - Hata varsa     → form, girilen değerler ve hata mesajlarıyla tekrar gösterilir.
- *     - Hata yoksa     → kayıt $_SESSION'a eklenir (düzenlemede mevcut kaydın üzerine yazılır)
- *                        ve takip.php'ye yönlendirilir.
+ *     - Hata yoksa     → kayıt MySQL'e eklenir (INSERT, takipEkle) ya da düzenlemede
+ *                        güncellenir (UPDATE, takipGuncelle) ve takip.php'ye yönlendirilir.
+ *
+ * Geçersiz id (ör. ekle.php?id=abc, id=-3) → "Geçersiz kayıt numarası." mesajı.
+ * Bulunmayan ya da başka kullanıcıya ait id      → "Düzenlenecek kayıt bulunamadı." mesajı.
+ * (Kayıt yalnızca giriş yapan kullanıcının kayıtları arasında aranır; başkasının kaydı açılamaz.)
  *
  * Neden yönlendirme? (Post/Redirect/Get yöntemi)
  * Kayıttan sonra sayfa POST ile kalırsa, kullanıcı F5'e bastığında form
@@ -23,7 +27,13 @@ $kullaniciAdi = aktifKullanici()['kullaniciAdi'];
 $hatalar      = [];
 
 // Düzenleme mi? (ekle.php?id=3 ya da formdaki gizli id alanı)
-$duzenleId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+$gelenId = $_GET['id'] ?? $_POST['id'] ?? null;
+if ($gelenId !== null && $gelenId !== '' && filter_var($gelenId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+    mesajEkle('hata', 'Geçersiz kayıt numarası. Düzenlemek için listeden bir kayıt seçin.');
+    header('Location: takip.php');
+    exit;
+}
+$duzenleId = (int) ($gelenId ?? 0);
 $duzenle   = ($duzenleId > 0);
 $tumKayitlar = kullaniciListesi($kullaniciAdi);
 if ($duzenle && !isset($tumKayitlar[$duzenleId])) {
@@ -74,7 +84,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (count($sonuc['hatalar']) == 0) {
         // BAŞARILI: kaydı ekle ya da güncelle, mesajı oturuma yaz, listeye yönlendir
         if ($duzenle) {
-            takipGuncelle($kullaniciAdi, $duzenleId, $sonuc['veri']);
+            if (!takipGuncelle($kullaniciAdi, $duzenleId, $sonuc['veri'])) {
+                mesajEkle('hata', 'Düzenlenecek kayıt bulunamadı. Silinmiş olabilir.');
+                header('Location: takip.php');
+                exit;
+            }
             mesajEkle('basari', '"' . $sonuc['veri']['baslik'] . '" kaydı güncellendi.');
             header('Location: takip.php?yeni=' . $duzenleId . '#takip-' . $duzenleId);
             exit;

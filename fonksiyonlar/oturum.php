@@ -4,7 +4,8 @@
  * Kullanıcı girişi, yetki kontrolü, form güvenliği ve tek seferlik mesajlar.
  *
  * Giriş yapan kullanıcı oturumda şöyle tutulur:
- *   $_SESSION['kullanici'] = ['kullaniciAdi' => 'admin', 'adSoyad' => '...', 'rol' => 'admin']
+ *   $_SESSION['kullanici'] = ['id' => 1, 'kullaniciAdi' => 'admin', 'adSoyad' => '...', 'rol' => 'admin']
+ *   'id' kullanicilar tablosundaki numaradır; yeni kayıt eklenirken kaydın sahibi (kullanici_id) buradan alınır.
  */
 
 /* ------------------------------------------------------------
@@ -17,6 +18,14 @@
 function aktifKullanici()
 {
     return $_SESSION['kullanici'] ?? null;
+}
+
+/**
+ * Giriş yapmış kullanıcının veritabanındaki numarası (kullanicilar.id); giriş yoksa 0.
+ */
+function aktifKullaniciId()
+{
+    return (int)(aktifKullanici()['id'] ?? 0);
 }
 
 /**
@@ -56,6 +65,7 @@ function girisYap($kullaniciAdi, $parola, $kullanicilar)
 
     session_regenerate_id(true);
     $_SESSION['kullanici'] = [
+        'id'           => (int)$kullanicilar[$kullaniciAdi]['id'],   // kullanicilar.id
         'kullaniciAdi' => $kullaniciAdi,
         'adSoyad'      => $kullanicilar[$kullaniciAdi]['adSoyad'],
         'rol'          => $kullanicilar[$kullaniciAdi]['rol'],
@@ -64,8 +74,8 @@ function girisYap($kullaniciAdi, $parola, $kullanicilar)
 }
 
 /**
- * Çıkış yapar. Takip listeleri oturumda kalır; aynı hesapla
- * tekrar giriş yapıldığında kayıtlar geri gelir.
+ * Çıkış yapar. Takip kayıtları veritabanında kalır; aynı hesapla
+ * tekrar giriş yapıldığında (başka bir tarayıcıdan da) kayıtlar gelir.
  */
 function cikisYap()
 {
